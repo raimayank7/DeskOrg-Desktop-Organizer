@@ -10,7 +10,7 @@
 
 $ErrorActionPreference = 'Stop'
 $AppFolder = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
-$Subject   = 'CN=DeskOrg Code Signing (Nivesh Sahayak)'
+$Subject   = 'CN=Nivesh Sahayak, O=Nivesh Sahayak, L=Ludhiana, S=Punjab, C=IN'   # owner 22 Nov: the signer shows as Nivesh Sahayak (old: CN=DeskOrg Code Signing (Nivesh Sahayak))
 $Timestamp = 'http://timestamp.digicert.com'
 # Marker that starts a signature block (written in two pieces so this file never matches itself).
 $SigMarker = '# SIG # ' + 'Begin signature block'
