@@ -59,7 +59,7 @@ page('terms-of-use', 'Terms of Use', 'DeskOrg Terms of Use',
       ('warranty', 'No warranty and limits of responsibility', '''    <p>DeskOrg and this website are provided "as is", without warranty of any kind, as the MIT licence says. To the extent the law allows, Nivesh Sahayak is not liable for any loss of data, files, time or profit arising from using DeskOrg or this website.</p>'''),
       ('law', 'Law and changes', '''    <p>These terms are governed by the laws of India. We may update them; the date at the top shows the latest version, and continuing to use the app or site means you accept the update.</p>''')])
 
-page('disclaimer', 'Disclaimer', 'DeskOrg Disclaimer',
+page('disclaimer', 'Disclaimer', 'DeskOrg Disclaimer: Backups, Windows Warning, Sponsors',
      'Important notes about DeskOrg: it moves files on your PC, keep backups, the Windows warning, sponsor links and trademarks.',
      'Please read this before you rely on DeskOrg for important files.',
      [('files', 'Files on your PC', '''    <p>DeskOrg moves files from your desktop into folders using rules you control. It does not delete files, but any tool that moves files can surprise you if a rule is set up differently from what you expect. Check your rules, use <b>Activity &amp; Logs</b> to find moved files, and keep regular backups of anything important.</p>'''),
