@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 
 $AppFolder = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
 $CerFile   = Join-Path $AppFolder 'DeskOrg-CodeSigning.cer'
-$ExeFile   = Join-Path $AppFolder 'DeskOrg.exe'
+$StartFile = Join-Path $AppFolder 'DeskOrgStart.bat'
 $IcoFile   = Join-Path $AppFolder 'DeskOrg.ico'
 
 Write-Host ""
@@ -22,11 +22,11 @@ Write-Host ""
 # --- Sanity checks -------------------------------------------------------
 if (-not (Test-Path -LiteralPath $CerFile)) {
     Write-Host "ERROR: DeskOrg-CodeSigning.cer was not found in this folder." -ForegroundColor Red
-    Write-Host "Make sure you copied the ENTIRE DeskOrg folder, not just DeskOrg.exe." -ForegroundColor Red
+    Write-Host "Make sure you copied the ENTIRE DeskOrg folder, not just one file." -ForegroundColor Red
     Read-Host "`nPress Enter to close"; exit 1
 }
-if (-not (Test-Path -LiteralPath $ExeFile)) {
-    Write-Host "ERROR: DeskOrg.exe was not found in this folder." -ForegroundColor Red
+if (-not (Test-Path -LiteralPath $StartFile)) {
+    Write-Host "ERROR: DeskOrgStart.bat was not found in this folder." -ForegroundColor Red
     Write-Host "Make sure you copied the ENTIRE DeskOrg folder." -ForegroundColor Red
     Read-Host "`nPress Enter to close"; exit 1
 }
@@ -49,7 +49,7 @@ try {
 # --- Step 2: verify signatures ------------------------------------------
 Write-Host ""
 Write-Host "Step 2 of 3: Checking that DeskOrg's files are valid..." -ForegroundColor White
-$files = Get-ChildItem -LiteralPath $AppFolder -Include *.exe, *.ps1 -File -Recurse
+$files = Get-ChildItem -LiteralPath $AppFolder -Include *.ps1 -File
 $valid = 0
 foreach ($f in $files) {
     $s = Get-AuthenticodeSignature $f.FullName
@@ -72,7 +72,8 @@ if ($answer -match '^[Yy]') {
         $lnkPath  = Join-Path $desktop 'DeskOrg.lnk'
         $shell    = New-Object -ComObject WScript.Shell
         $shortcut = $shell.CreateShortcut($lnkPath)
-        $shortcut.TargetPath       = $ExeFile
+        $shortcut.TargetPath       = $StartFile
+        $shortcut.WindowStyle      = 7
         $shortcut.WorkingDirectory = $AppFolder
         if (Test-Path -LiteralPath $IcoFile) { $shortcut.IconLocation = $IcoFile }
         $shortcut.Description = 'DeskOrg - Dynamic Desktop Organizer'
@@ -86,7 +87,7 @@ if ($answer -match '^[Yy]') {
 Write-Host ""
 Write-Host "==================================================" -ForegroundColor Cyan
 Write-Host "  Setup complete. Launch DeskOrg by running" -ForegroundColor Green
-Write-Host "  DeskOrg.exe (or the Desktop shortcut)." -ForegroundColor Green
+Write-Host "  DeskOrgStart.bat (or the Desktop shortcut)." -ForegroundColor Green
 Write-Host "==================================================" -ForegroundColor Cyan
 Write-Host ""
 Read-Host "Press Enter to close"
@@ -95,8 +96,8 @@ Read-Host "Press Enter to close"
 # SIG # Begin signature block
 # MIIeUQYJKoZIhvcNAQcCoIIeQjCCHj4CAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCDo4yiisP65xEZL
-# WxlTQ7DbPujQy7f3Ul5b/wNIvL6TeqCCF9QwggSWMIIC/qADAgECAhBnkhO6lC+U
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCBdYrZ5YIzEbp4u
+# 0cxaPVHxxpTZgUiG5ZLPbliKZkWiyqCCF9QwggSWMIIC/qADAgECAhBnkhO6lC+U
 # i0pJgo+wUQOKMA0GCSqGSIb3DQEBCwUAMGMxCzAJBgNVBAYTAklOMQ8wDQYDVQQI
 # DAZQdW5qYWIxETAPBgNVBAcMCEx1ZGhpYW5hMRcwFQYDVQQKDA5OaXZlc2ggU2Fo
 # YXlhazEXMBUGA1UEAwwOTml2ZXNoIFNhaGF5YWswHhcNMjYxMTIyMTUwNDA3WhcN
@@ -228,31 +229,31 @@ Read-Host "Press Enter to close"
 # MBUGA1UECgwOTml2ZXNoIFNhaGF5YWsxFzAVBgNVBAMMDk5pdmVzaCBTYWhheWFr
 # AhBnkhO6lC+Ui0pJgo+wUQOKMA0GCWCGSAFlAwQCAQUAoIGEMBgGCisGAQQBgjcC
 # AQwxCjAIoAKAAKECgAAwGQYJKoZIhvcNAQkDMQwGCisGAQQBgjcCAQQwHAYKKwYB
-# BAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEIJbvBgWWyu1W
-# 6fJeGher0ZSKCiVz6DqZtwLsY/HEDSKcMA0GCSqGSIb3DQEBAQUABIIBgAnVKNIX
-# 8KFDpW/9ghBrCS/bmKneHeJcXc6EH228TdshQZu1/8GdkRJyyFxPrmGkiMNSoJYu
-# 8hUmwd9UVa6aBTcNIipVZ26VjcU17bu3jTKFfYddNPKOBi5zmqn9klKynKnNxNeA
-# O3mley0HZKdASU0R80YLgB3ylO7tAOYXa5ad3X0CGNeyuD7dOLlzKG91PKNYjh7N
-# 1ymOBTKPRQ2Nk2RYYyjpsUeNP1nk2gBpoSoliMqX77cYOSFFQS5Q3863ftiZh891
-# Y8FKOUjpyp4878mUp4BOITFzZXwrLWkuPhXQBZGtft7CUkKuSgPafGMcbbNHdjm3
-# whrPo46IXlqBNbdFr+/NyixZgZSB/9MO7txnZIDTdOcT2yboBUfIXEToB9Yt1bzA
-# 9MDKuYMm9EOKAdQ/Zyvwv2Uc9vU5iaWSXNbjKs0TbJchHUhz07byrzGhq9PYHFE1
-# ETkRTgyhozeAhh1zKT+XhHBR+smTVCXpT8LBC+8fp/y4j2OuibclZ1yI+qGCAyYw
+# BAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEIMeL8ZGdFv9f
+# SErGG6Z8PCG3i99kAdrQ/ydUHe02yn/pMA0GCSqGSIb3DQEBAQUABIIBgBXmLd1w
+# CNoT9IB5Pkwyn0FDa5JtAkHcTZFJfHsjXzrbbdiFavAX2HeBqLuwUuS8S8OqoGOa
+# g3ew72PTTwXdL2bMUKGaK6EMTK+aok2hiS6kwLM/1UVlohAsO2FcEevY5z7G3eRE
+# 6SC3GzvmUCWtI2iDNdytVTJeYNlR2XGdCpdPhrsIIMzLh4cn1IKT8u5DbJtGpB5P
+# NABg0vwY+M9uNNNnEYViB5hMCKbJhhlDXew5tEQHQnIp3gc9zW8cGl8ME96+DP+T
+# Sgzf2RQkqlOfRH+MAVw3VRf0pnDEkkB3ZJ5j9ZJEN4BUTmRUasTeJXCfmV+274Jc
+# mOJKJ/AOOoiEF5TH2VNdBd/fM46paxgz3MDBJ40d1GNoUDYME88YU3KiH8cskb5R
+# kfeJWwPg6RBcnxkRg73wuu/e6kFAfR/SlaXMv2wQqKL/O/At/6125OQvbOSFbyYy
+# fX0rQ5nJfO9/pEmtmdZDHgLZKqiaNSapliHm6M6rJFQ3yLbo6lRQ4Kb5L6GCAyYw
 # ggMiBgkqhkiG9w0BCQYxggMTMIIDDwIBATB9MGkxCzAJBgNVBAYTAlVTMRcwFQYD
 # VQQKEw5EaWdpQ2VydCwgSW5jLjFBMD8GA1UEAxM4RGlnaUNlcnQgVHJ1c3RlZCBH
 # NCBUaW1lU3RhbXBpbmcgUlNBNDA5NiBTSEEyNTYgMjAyNSBDQTECEAhP3DNPfkVO
 # 28MPj/mSGDUwDQYJYIZIAWUDBAIBBQCgaTAYBgkqhkiG9w0BCQMxCwYJKoZIhvcN
-# AQcBMBwGCSqGSIb3DQEJBTEPFw0yNjEyMDgxNTQ0NDdaMC8GCSqGSIb3DQEJBDEi
-# BCCXw75MTIoYpQiJT+WDOQMTO4DOhbz1zsUnVhPt8Ez/ljANBgkqhkiG9w0BAQEF
-# AASCAgBT97V7AnI9QvHFkbGkyEJJw1W/tfD7Tq68WBCLjoz8LHqN4AMUVZrSxKqq
-# 8KscyYzMEUPr7wHAt7qj/UUQaRHHs7rI2562xhOZRXFPqYTVMJjC+rzoqok6fYWD
-# +ftr3TarQmP0cNyWNC+DC2UmWUWEhF+8C1AXT8rAbp31ckA6xH68q4in73BSkXHM
-# W971bY0TWwwN5Ya5ybbdLq42jU829oqPVRplKmuB18pmpbJE6jMXpMbTnjOy7V/D
-# 2FFI4pdWxTJQ17T/cR/Da0ufhIXAcRBbBNJPI06AOgbXOoFnhCE9hSJj2MAcf0FG
-# jPTheuIKn2oVcCeg0YW5og1QWWgLH8HxgOOEGK2QgLLdSCU+qSteBj71M8Im28UP
-# v8jFXlUNeamdvrqXLHaBSAD+9skZgQwjj1PQmp8e+lc9H/U4a4s24oHjXdXjAQuz
-# wOwe1Uh4/dtxC0CUn4Ku1Rp2ByME4FLNttouRvL5pGuLqW2mD7MliG6Y35ScaZUB
-# 9SV/X3ylXiRpY64AMsCb3tMzAeXxwitpXwiRh0Uz6xB4dgRaBJkoGl2csa2goAMK
-# ZwcPcwKx44xICJG24OpSw9w0Sg+kU11ktK9bTqglVZIlSfkxr9Dz+mBTJF4QqsL1
-# nV6XzXFpLYLSOvVqKUrB/5+p1DwPEv5+VLWvpdDVWdY5jpe15Q==
+# AQcBMBwGCSqGSIb3DQEJBTEPFw0yNjEyMDgxNTQ4MjdaMC8GCSqGSIb3DQEJBDEi
+# BCDV9qh6uMJwkGcx4gyInb785quKLZ7n2cgXSs7fv1fM8jANBgkqhkiG9w0BAQEF
+# AASCAgCYT0MeXxzAuWNP1ecWUv3LtAjAqUZziufBCA/Z5V2GdgsUluIIwfoj9wkU
+# ZIpAWyCE8VFxyjsSLArseqEdH5CvxKK6EkE2st7uw1CWmCOjpDRU2O1paqHw241C
+# +PqZ0Q/QKnVTOUvC8fflx7lxip9MVdazkJIhU5j8//TnORQHVszuHuNQi1w6pXiO
+# IFGtVoiGNTPPmoYWTOmbXKeLcUmqy7faZ2jZD0OUak4JZ+MYahnpWTRLHGt7NYFg
+# Xp6n9+XbXrDc7aI1QcLdkdXjzEfIPCPFTY5iEHamT+0vjYe6wLGvtEb7/eXoeT66
+# d2VUH/2fNQtenzaHdhn3EWCO14C8zTYnL+nNaTCJe8eqtmSq2ZfRj4Kl3fOWt8Cr
+# UD2SI7lIJWQKxyLKkRt5WZ1fhdYjB9d1lIFHzPvb2K4Se6KHotOwXDJqU45PJv3X
+# u75uA+dZ2N8vstDcnYuaWmKTcdqoy5bkNMWuZYWdMM04OOc4kyW9NzPAtqclgbXs
+# 3I9mmotPdPrIvs+tqSyb+EkHCgk0bZBoF+AX98nu/MAWZOVfkcAVqHU5xodRajHb
+# MBqHHHwoauWCIsfuO/GKpq5zCR03Q/qXvKo4tXVfNAn6AF55WwY8k6qXLMP8cklL
+# SdHktfkUfAS8suvt56qNGh5yp00wx+hyJuLJ1yr4OBPVpBIP5w==
 # SIG # End signature block

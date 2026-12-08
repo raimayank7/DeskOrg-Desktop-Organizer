@@ -86,7 +86,7 @@ DeskOrg is a set of **PowerShell + WPF** scripts wrapped in a small signed launc
 background service you don't control and no network access.
 
 ```
-DeskOrg.exe  (signed launcher, built from DeskOrgLauncher.ps1 via PS2EXE)
+DeskOrgStart.bat  (starts DeskOrg with no console window; no .exe is shipped)
       │
       ├─▶ DeskOrgSplash.ps1          5-second branded splash (WPF)
       │
@@ -169,8 +169,8 @@ PowerShell 5.1+, the [`PS2EXE`](https://github.com/MScholtes/PS2EXE) module, and
 .\Build-Installer.ps1
 ```
 
-The build chain is: **PS2EXE** (compile `DeskOrgLauncher.ps1` → `DeskOrg.exe`) → **sign** all
-`*.ps1` and `*.exe` with the code-signing certificate → **Inno Setup** (`DeskOrg.iss`) compiles the
+The build chain is: **sign** all
+`*.ps1` scripts with the code-signing certificate → **Inno Setup** (`DeskOrg.iss`) compiles the
 installer → the installer itself is signed. To re-sign after an edit without a full rebuild, use
 `.\Resign-DeskOrg.ps1`.
 
@@ -183,7 +183,7 @@ installer → the installer itself is signed. To re-sign after an edit without a
 
 | File / folder | Purpose |
 |---|---|
-| `DeskOrgLauncher.ps1` → `DeskOrg.exe` | Small signed launcher that starts the splash + Control Center. |
+| `DeskOrgStart.bat` | Starts the splash + Control Center hidden (`conhost --headless`); the Setup's shortcuts run it. |
 | `DeskOrgSplash.ps1` | 5-second branded splash screen (WPF). |
 | `DeskOrgControlCenter.ps1` | Main window — the 5-tab UI. |
 | `DeskOrgOrganizer.ps1` | The file-sorting engine. |

@@ -9,7 +9,7 @@ REM ==================================================
 
 if not exist "Install-DeskOrg.ps1" (
     echo Install-DeskOrg.ps1 was not found.
-    echo Make sure you copied the ENTIRE DeskOrg folder, not just DeskOrg.exe.
+    echo Make sure you copied the ENTIRE DeskOrg folder, not just one file.
     pause
     exit /b 1
 )

@@ -29,3 +29,6 @@ desktop.ini
 
 # Local build script for the website (docs/)
 /scripts-local/
+
+# Old PS2EXE launcher, no longer shipped (Setup runs DeskOrgStart.bat)
+DeskOrg.exe
