@@ -1,7 +1,7 @@
 {
-  "version": "1.3.0",
+  "version": "1.3.1",
   "date": "2026-12-23",
   "download": "https://github.com/raimayank7/DeskOrg-Desktop-Organizer/releases/latest/download/DeskOrgSetup.exe",
   "url": "https://deskorg.niveshsahayak.in/download/",
-  "notes": "New DESK icon, one-click Setup, Report a problem, daily check for a new version, one sponsor card, fits small screens, closing with X keeps DeskOrg running."
+  "notes": "Every DeskOrg window now shows the DeskOrg icon; sponsor links read Promote your business; fixed a preview or tidy-up stopping when the log was busy."
 }
