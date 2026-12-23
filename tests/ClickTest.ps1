@@ -20,6 +20,9 @@ $global:CT = @{
 }
 if (-not $CT.Log) { $CT.Log = Join-Path $env:TEMP 'deskorg-clicktest.log' }
 [IO.File]::WriteAllText($CT.Log, "DeskOrg click test $(Get-Date -Format s)`r`n")
+# Pictures of DeskOrg's own tray icon and window icon (the icon objects themselves, no screen capture).
+try { [System.Drawing.Bitmap]::FromHicon($script:Tray.Icon.Handle).Save([IO.Path]::ChangeExtension($CT.Log, '.tray-icon.png')) } catch { }
+try { [IO.File]::AppendAllText($CT.Log, "tray icon $($script:Tray.Icon.Width)x$($script:Tray.Icon.Height), tooltip '$($script:Tray.Text)', window icon $($script:Window.Icon.PixelWidth)px`r`n") } catch { }
 
 function global:CT-Log([string]$t) { [IO.File]::AppendAllText($global:CT.Log, $t + "`r`n") }
 function global:CT-Problem([string]$t) { [void]$global:CT.Problems.Add($t); CT-Log ("PROBLEM: " + $t) }

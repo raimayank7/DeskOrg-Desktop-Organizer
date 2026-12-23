@@ -12,7 +12,50 @@ Add-Type -AssemblyName PresentationFramework
 Add-Type -AssemblyName PresentationCore
 Add-Type -AssemblyName WindowsBase
 
+# One taskbar button with the DeskOrg icon (not PowerShell's or conhost's): the process and each
+# window carry DeskOrg's own app ID, the same ID as the Start menu and desktop shortcuts.
+$AppUserModelId = 'NiveshSahayak.DeskOrg'
+try {
+    if (-not ('DeskOrgNative.AppId' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+namespace DeskOrgNative {
+  public static class AppId {
+    [DllImport("shell32.dll")] public static extern int SetCurrentProcessExplicitAppUserModelID([MarshalAs(UnmanagedType.LPWStr)] string id);
+    [DllImport("shell32.dll")] static extern int SHGetPropertyStoreForWindow(IntPtr hwnd, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore store);
+    [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPropertyStore { void GetCount(out uint c); void GetAt(uint i, out PropertyKey k); void GetValue(ref PropertyKey k, IntPtr v); void SetValue(ref PropertyKey k, IntPtr v); void Commit(); }
+    [StructLayout(LayoutKind.Sequential, Pack = 4)] public struct PropertyKey { public Guid fmtid; public uint pid; }
+    // System.AppUserModel.* : pid 5 = ID, 3 = RelaunchIconResource. A PROPVARIANT is passed as a 24-byte buffer (vt at 0, value at 8).
+    static PropertyKey Key(uint pid) { return new PropertyKey { fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), pid = pid }; }
+    public static void SetForWindow(IntPtr hwnd, string id, string icon, string command, string name) {
+      Guid iid = new Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"); IPropertyStore s;
+      if (SHGetPropertyStoreForWindow(hwnd, ref iid, out s) != 0) return;
+      try { if (!string.IsNullOrEmpty(icon)) Put(s, 3, icon); Put(s, 5, id); s.Commit(); } finally { Marshal.ReleaseComObject(s); }
+    }
+    static void Put(IPropertyStore s, uint pid, string val) {
+      var k = Key(pid); IntPtr v = Marshal.AllocCoTaskMem(24); IntPtr str = Marshal.StringToCoTaskMemUni(val);
+      try { for (int i = 0; i < 24; i++) Marshal.WriteByte(v, i, 0); Marshal.WriteInt16(v, 0, 31); Marshal.WriteIntPtr(v, 8, str); s.SetValue(ref k, v); }
+      finally { Marshal.FreeCoTaskMem(str); Marshal.FreeCoTaskMem(v); }
+    }
+    public static string GetForWindow(IntPtr hwnd) {
+      Guid iid = new Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"); IPropertyStore s;
+      if (SHGetPropertyStoreForWindow(hwnd, ref iid, out s) != 0) return null;
+      IntPtr v = Marshal.AllocCoTaskMem(24);
+      try { for (int i = 0; i < 24; i++) Marshal.WriteByte(v, i, 0); var k = Key(5); s.GetValue(ref k, v); return Marshal.ReadInt16(v) == 31 ? Marshal.PtrToStringUni(Marshal.ReadIntPtr(v, 8)) : null; }
+      finally { Marshal.FreeCoTaskMem(v); Marshal.ReleaseComObject(s); }
+    }
+  }
+}
+'@
+    }
+    [void][DeskOrgNative.AppId]::SetCurrentProcessExplicitAppUserModelID($AppUserModelId)
+} catch { }
+
 $window = New-Object System.Windows.Window
+try { $window.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri((Join-Path $AppFolder 'DeskOrg.ico')))) } catch { }
+$window.Add_SourceInitialized({ try { [DeskOrgNative.AppId]::SetForWindow((New-Object System.Windows.Interop.WindowInteropHelper($window)).Handle, $AppUserModelId, ((Join-Path $AppFolder 'DeskOrg.ico') + ',0'), $null, $null) } catch { } })
 $window.Title = 'DeskOrg'
 $window.Width = 540
 $window.Height = 350
@@ -139,8 +182,8 @@ if (Test-Path -LiteralPath $ControlCenter) {
 # SIG # Begin signature block
 # MIIeUQYJKoZIhvcNAQcCoIIeQjCCHj4CAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCAccF0iEfRxRQBy
-# 1MY7EfbeMr53Nncd4+v1kxkXOIWnzKCCF9QwggSWMIIC/qADAgECAhBnkhO6lC+U
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCBrGzWvxKGFf/So
+# /mhpQWgh8dZV3X6xONB5sPHDxDn6c6CCF9QwggSWMIIC/qADAgECAhBnkhO6lC+U
 # i0pJgo+wUQOKMA0GCSqGSIb3DQEBCwUAMGMxCzAJBgNVBAYTAklOMQ8wDQYDVQQI
 # DAZQdW5qYWIxETAPBgNVBAcMCEx1ZGhpYW5hMRcwFQYDVQQKDA5OaXZlc2ggU2Fo
 # YXlhazEXMBUGA1UEAwwOTml2ZXNoIFNhaGF5YWswHhcNMjYxMTIyMTUwNDA3WhcN
@@ -272,31 +315,31 @@ if (Test-Path -LiteralPath $ControlCenter) {
 # MBUGA1UECgwOTml2ZXNoIFNhaGF5YWsxFzAVBgNVBAMMDk5pdmVzaCBTYWhheWFr
 # AhBnkhO6lC+Ui0pJgo+wUQOKMA0GCWCGSAFlAwQCAQUAoIGEMBgGCisGAQQBgjcC
 # AQwxCjAIoAKAAKECgAAwGQYJKoZIhvcNAQkDMQwGCisGAQQBgjcCAQQwHAYKKwYB
-# BAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEILfzYJaM1rIv
-# mkgfiMmVRZ3DSnx/1ysA7NLC5WWfO2SVMA0GCSqGSIb3DQEBAQUABIIBgIGsrzv0
-# hV0Ep/1jO1W9rylU8MYlTfyPmgcOcmEKFM1bTKv9qBEo30RArcXh0onVBP5CM6U5
-# KCoDOxu/YPFc0CYjID2o+1C+gtVWZX/LcDAgXyEfPuNhNM8RSCsgO8I5bhiGyW01
-# hY9T3kwVXe29IKGM2saW9pxs83NTqfpTse3m7p4Qkeh5A1UGFvuNa5H/uqysfUfW
-# UDaalT17eJa7HIMxBqvTC9MmnOETzK89BD6rglSMlDzjSxZC56uyX7jx8jP100FJ
-# AXiGRbd10YBdFuo2YvrA5Y8W2skDAEa9CMKoyTPkTXQdvaKVr0Ty+pH3N6qtSCSm
-# 8OivCX+2QXcEVkPMM5Sm308r5igK5eFFPTmkAr8UhA2N4y509QNofYJJ6xZVPHBJ
-# y1hAM6xd/t1LJYI08Qc6HNofCcsD1diG37K9oSHBizeABtpCtl8IzIclpfsZVYLa
-# FtufPJMGN+GQE/Iqg4zmqceXJjy+4xswhIBLXdeXPtU4WHwoiGjA60/6daGCAyYw
+# BAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEICfZTUxTNCSv
+# YTkfFPsfPEYjjOtbe29fq+VzN8oLLDv9MA0GCSqGSIb3DQEBAQUABIIBgJKdETA+
+# oUQjwRmP5qnrldn0nr+WprjqgHfHFN+g30qnH04S+uMmY2nWRaKR6nIK8/jb9aGn
+# BchtYtaaxEnWcjciN5/lQ/a5qrxd1u1Kn7P8oHqoCwPyxJhi3MEYU9ptVA4bY0Zq
+# sU5166M53WFGf5s/HQ6O71svy29sa85CgjzO4flsJQ4/mY1dGVUhsCQ/zu8oM9+R
+# FLOi92lAgipul1RVwvVc9fAJdLnZiFLIS1QHYdgRz7chpC6/9U3bV3gG986fICvn
+# 3wI3nvvsoLauogJO8lZ43yvo8ZmyCqtE71/PdWX7QAVm5kn1Juf5oPtZq8n123Cp
+# e7DvTVbjrqUTjAyLWHQhtL9ZBx0Koi2yko5mC/NqleRWvxnvI9yVpfkxK/XkXkKG
+# ybRVoaW3bJOH3LsGjITTbJSXNYrCCKCIzyXiUWypBLsf+cmoqHqlD81FtJzPdtAe
+# bbUf4s9TQ1Cp7ljXBFG/wEV16c8N7i+l99NMleBSvgADUWrV+M2sWZk6aqGCAyYw
 # ggMiBgkqhkiG9w0BCQYxggMTMIIDDwIBATB9MGkxCzAJBgNVBAYTAlVTMRcwFQYD
 # VQQKEw5EaWdpQ2VydCwgSW5jLjFBMD8GA1UEAxM4RGlnaUNlcnQgVHJ1c3RlZCBH
 # NCBUaW1lU3RhbXBpbmcgUlNBNDA5NiBTSEEyNTYgMjAyNSBDQTECEAhP3DNPfkVO
 # 28MPj/mSGDUwDQYJYIZIAWUDBAIBBQCgaTAYBgkqhkiG9w0BCQMxCwYJKoZIhvcN
-# AQcBMBwGCSqGSIb3DQEJBTEPFw0yNjEyMjMwNzU0MzJaMC8GCSqGSIb3DQEJBDEi
-# BCCSRjYMGsnJvBZl2VEeLZtVG32u+Og10xwOxfpP9AYmlTANBgkqhkiG9w0BAQEF
-# AASCAgCWjgcijRBJNzqUW33RICMv0+uimUO2ug2jx517UCzRXPXK6tcGaK7D5cC7
-# QPWVz3ZFa+gf9AeTfAjNCqqhAe6zGPV3i42A72c2NCHxJqJ/HqxyEMgCkP6CD9iy
-# QydD9zjtieaZYf+qIgs69pw34uv5kEq9dvVI3Y+T7KgblyvEJg4ft8KDyBzo+TON
-# PW8LL+LR9eex8wLO0S6T0x71Ky2i/0UUxuDOZICtJtx3e6ckLYvH3Qzy0Ao20e/j
-# YMLIsgkMR+M165Dzvq5lArQ7Oydz85xMzcBq5uvIpS0MoAXNn6/Msjlms4W3Vlen
-# t5YuD3Gdt5NIR3L4BZucmC4eyd1KMJhe/Vg4SknTPhn/jMDj+A/tr9lkOotpbcvK
-# iJZFspV0meUFtTItAsUZZzChS5FrI1qTdxDVJQleddO6PK680j4+0Sj6SrcKhVFT
-# C16MAIt2jVyTyKngRQqfiTm0DxMG6eweWczDsLsFubJS2fqXLIsMMKNCpbLfOVYf
-# lzdHhDA+mTWC/UumKukZF6zVsWoWpcfkWG7OqYw+ZJLr+c6qzHaE0XOJbpA0xYTD
-# o/GwxL6WAiDFx0/2Lh6GvXd9subavF19viGfJS5eZ45/KJyM91M2IOJDOmMjk7sZ
-# EzK1cZEkBAEC4rUjyLgiRMkOG+D6HN/CwbeKo96kYc0PQOxSag==
+# AQcBMBwGCSqGSIb3DQEJBTEPFw0yNjEyMjMxMDAyMjhaMC8GCSqGSIb3DQEJBDEi
+# BCBJifTA2jpyI3nwowLMBrLhrCwVnMs/GrMqTGoCCVyX/DANBgkqhkiG9w0BAQEF
+# AASCAgCLCaxbYIMcCW52SF5HPSYM786DEBmG6tyr6GnS9fkKuEhbfJjcg3qkEpIE
+# OW5xXxhu3S0OasGWfLWlnkwJ6KnQ7qVrjXV2Gz2ZmxrKAsOUTA5O9T+JaVzD/ht4
+# Lb+w+/lmQtXGunLQ8WCCeFXaptC4Pna6yeDVPLK8jojOwW/C8MYlLF8C9gdLTtDw
+# CWgT/rhg0XB3XRBMAwMPp+FNDvv/u7W2v8AUF0uRbyebWpU65Usq3scbqCJL8LqO
+# nwVrgpP6adNej4acqGp5FQT/PDwV+vwlD6VjJnBEwuUlMwh6fG/s307XOyqNtfeC
+# QTk85SHdRj5UXU+xB8pO57FnuCtU8v74PZtbxdX1vXMGQ2lu4mz03vfhDxwlHlam
+# GPFo5wwsKOvgGdyoU00G1vyxbpiyYtaQlSyIwp0V8Lw4tEHlMhybG/PVEtsOTakZ
+# p1ugHzlyS1WUZRDUObyDT0EBFEIypPbFcQqRxbVwLX3oN1NzPjjOZCe+CEFRS/uM
+# Dpoa9N6Grs/I7N7RRQ9yIxgj7NSZ2YfzKrsOhOMJ+xVzCYskAL5+fLjMgEuFnjR8
+# /gbZutyWA9cRMShBz+KYvpK2khWD5js5u13gzN+4Glh462eE9MbRJHLAQ+IzXySs
+# UZPWk/iUUy8bl8Tz/67ywmoaetODQw81WLjMbq+iIuV97n4buw==
 # SIG # End signature block

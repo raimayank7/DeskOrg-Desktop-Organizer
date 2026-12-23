@@ -40,16 +40,52 @@ Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Data
 Add-Type -AssemblyName Microsoft.VisualBasic
 
-# One taskbar button with the DeskOrg icon (not PowerShell's).
+# One taskbar button with the DeskOrg icon (not PowerShell's or conhost's): the process and each
+# window carry DeskOrg's own app ID, the same ID as the Start menu and desktop shortcuts.
+$script:AppUserModelId = 'NiveshSahayak.DeskOrg'
 try {
-    Add-Type -Namespace DeskOrgNative -Name Shell -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll")] public static extern int SetCurrentProcessExplicitAppUserModelID([System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPWStr)] string id);'
-    [void][DeskOrgNative.Shell]::SetCurrentProcessExplicitAppUserModelID('NiveshSahayak.DeskOrg')
+    if (-not ('DeskOrgNative.AppId' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+namespace DeskOrgNative {
+  public static class AppId {
+    [DllImport("shell32.dll")] public static extern int SetCurrentProcessExplicitAppUserModelID([MarshalAs(UnmanagedType.LPWStr)] string id);
+    [DllImport("shell32.dll")] static extern int SHGetPropertyStoreForWindow(IntPtr hwnd, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore store);
+    [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPropertyStore { void GetCount(out uint c); void GetAt(uint i, out PropertyKey k); void GetValue(ref PropertyKey k, IntPtr v); void SetValue(ref PropertyKey k, IntPtr v); void Commit(); }
+    [StructLayout(LayoutKind.Sequential, Pack = 4)] public struct PropertyKey { public Guid fmtid; public uint pid; }
+    // System.AppUserModel.* : pid 5 = ID, 3 = RelaunchIconResource. A PROPVARIANT is passed as a 24-byte buffer (vt at 0, value at 8).
+    static PropertyKey Key(uint pid) { return new PropertyKey { fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), pid = pid }; }
+    public static void SetForWindow(IntPtr hwnd, string id, string icon, string command, string name) {
+      Guid iid = new Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"); IPropertyStore s;
+      if (SHGetPropertyStoreForWindow(hwnd, ref iid, out s) != 0) return;
+      try { if (!string.IsNullOrEmpty(icon)) Put(s, 3, icon); Put(s, 5, id); s.Commit(); } finally { Marshal.ReleaseComObject(s); }
+    }
+    static void Put(IPropertyStore s, uint pid, string val) {
+      var k = Key(pid); IntPtr v = Marshal.AllocCoTaskMem(24); IntPtr str = Marshal.StringToCoTaskMemUni(val);
+      try { for (int i = 0; i < 24; i++) Marshal.WriteByte(v, i, 0); Marshal.WriteInt16(v, 0, 31); Marshal.WriteIntPtr(v, 8, str); s.SetValue(ref k, v); }
+      finally { Marshal.FreeCoTaskMem(str); Marshal.FreeCoTaskMem(v); }
+    }
+    public static string GetForWindow(IntPtr hwnd) {
+      Guid iid = new Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"); IPropertyStore s;
+      if (SHGetPropertyStoreForWindow(hwnd, ref iid, out s) != 0) return null;
+      IntPtr v = Marshal.AllocCoTaskMem(24);
+      try { for (int i = 0; i < 24; i++) Marshal.WriteByte(v, i, 0); var k = Key(5); s.GetValue(ref k, v); return Marshal.ReadInt16(v) == 31 ? Marshal.PtrToStringUni(Marshal.ReadIntPtr(v, 8)) : null; }
+      finally { Marshal.FreeCoTaskMem(v); Marshal.ReleaseComObject(s); }
+    }
+  }
+}
+'@
+    }
+    [void][DeskOrgNative.AppId]::SetCurrentProcessExplicitAppUserModelID($script:AppUserModelId)
 } catch { }
 
 function Read-JsonSafe {
     param([string]$Path)
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $null }
-    try { return (Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json) } catch { return $null }
+    # -ErrorAction Stop: a file being written by the organizer at this moment is just skipped.
+    try { return (Get-Content -LiteralPath $Path -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop) } catch { return $null }
 }
 
 # ---------------- SETTINGS ----------------
@@ -173,13 +209,14 @@ function T {
 
 $script:Changes = @(
     @{ Version = '1.3.0'; Items = @(
-        'New DeskOrg icon built on the Nivesh Sahayak emblem, also in the Setup.',
+        'New DeskOrg icon: the Nivesh Sahayak emblem with a gold DESK label, also on the taskbar button, the tray and the Setup.',
         'One-click Setup: it opens straight on Install, makes the shortcuts and offers to open DeskOrg at the end.',
         'Report a problem: write what went wrong and send it yourself on WhatsApp or by e-mail (Settings page, History page, tray menu, Shift+F1).',
         'Check for a new version: once a day, quietly, a minute after start. When there is one you choose Download, Later or Skip this version. DeskOrg never installs anything by itself.',
         'A small sponsor card at the bottom of the pages keeps DeskOrg free. It never shows while DeskOrg is working and can be hidden on the Settings page.',
         'The window now fits small screens and larger Windows text sizes.',
-        'Fixed: closing the window with X quit DeskOrg; now it keeps running near the clock as intended.') },
+        'Fixed: closing the window with X quit DeskOrg; now it keeps running near the clock as intended.',
+        'Uninstalling DeskOrg keeps the Nivesh Sahayak certificate when other Nivesh Sahayak programs still need it.') },
     @{ Version = '1.2.0'; Items = @(
         'First-run welcome: choose Desktop and/or Downloads and see a preview before anything moves.',
         'History page: every tidy-up listed, with Undo for a whole run or for one single file, and the reason each file moved.',
@@ -1296,7 +1333,8 @@ function Initialize-Tray {
     try {
         $icon = Join-Path $AppFolder 'DeskOrg.ico'
         $ni = New-Object System.Windows.Forms.NotifyIcon
-        $ni.Icon = if (Test-Path -LiteralPath $icon) { New-Object System.Drawing.Icon($icon) } else { [System.Drawing.SystemIcons]::Application }
+        # The tray size of the icon (16 px at 100 %, 20 px at 125 %...), drawn on its own in DeskOrg.ico.
+        $ni.Icon = if (Test-Path -LiteralPath $icon) { New-Object System.Drawing.Icon($icon, [System.Windows.Forms.SystemInformation]::SmallIconSize) } else { [System.Drawing.SystemIcons]::Application }
         $ni.Text = 'DeskOrg'
         $menu = New-Object System.Windows.Forms.ContextMenuStrip
 
@@ -1346,6 +1384,12 @@ function Initialize-WindowBehaviour {
             $script:Window.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri($ico)))
         }
     } catch { }
+    $script:Window.Add_SourceInitialized({
+        try {
+            $h = (New-Object System.Windows.Interop.WindowInteropHelper($script:Window)).Handle
+            [DeskOrgNative.AppId]::SetForWindow($h, $script:AppUserModelId, ((Join-Path $AppFolder 'DeskOrg.ico') + ',0'), $null, $null)
+        } catch { }
+    })
     if ([int]$script:Settings.TextScale -ne 100) { Set-TextScale ([int]$script:Settings.TextScale) }
 
     $script:Window.Add_Closing({
@@ -2134,8 +2178,8 @@ function Invoke-TestHooks {
 # SIG # Begin signature block
 # MIIeUQYJKoZIhvcNAQcCoIIeQjCCHj4CAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCC4MZ8ItY/4kFBE
-# /npg6xVd4cN0ZRTJato1uj1+FHJTR6CCF9QwggSWMIIC/qADAgECAhBnkhO6lC+U
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCBZ1s+r6jHjllqg
+# vJXC7ChsEW1e/0m+JsSwZxhBvQR5EqCCF9QwggSWMIIC/qADAgECAhBnkhO6lC+U
 # i0pJgo+wUQOKMA0GCSqGSIb3DQEBCwUAMGMxCzAJBgNVBAYTAklOMQ8wDQYDVQQI
 # DAZQdW5qYWIxETAPBgNVBAcMCEx1ZGhpYW5hMRcwFQYDVQQKDA5OaXZlc2ggU2Fo
 # YXlhazEXMBUGA1UEAwwOTml2ZXNoIFNhaGF5YWswHhcNMjYxMTIyMTUwNDA3WhcN
@@ -2267,31 +2311,31 @@ function Invoke-TestHooks {
 # MBUGA1UECgwOTml2ZXNoIFNhaGF5YWsxFzAVBgNVBAMMDk5pdmVzaCBTYWhheWFr
 # AhBnkhO6lC+Ui0pJgo+wUQOKMA0GCWCGSAFlAwQCAQUAoIGEMBgGCisGAQQBgjcC
 # AQwxCjAIoAKAAKECgAAwGQYJKoZIhvcNAQkDMQwGCisGAQQBgjcCAQQwHAYKKwYB
-# BAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEIBHqH7RrKaAZ
-# IUByaA28hJqhTrFtonxo+UG1/sr3KWTCMA0GCSqGSIb3DQEBAQUABIIBgI8K5B9l
-# K2njJH31Z8DGXKL1Cl7gFUUaXGyci3XK6dhKR5/FyLETLY9JpFSwI6/RMsh4qFwX
-# lOJGyqooa0pae3y8nrCp2zBlq7UebnzQhr5F9wWFPqKpX+Re8UI6FgopSWdl9+gB
-# dg5wY4PDhkbjhA0ybmXsOrWtoS1DkaAH8kVkKIyX9efPHQtihjRDK/C0j5SGw149
-# OyPq86GnXhl3MBop11T/3UTRP89vYE4NaAXQeqtlsoeCi08MKiOyGv5ZPi2aHSpd
-# ebtLgYXtn/lQMDn+GCuIspwWC3sXBemVpQTVl9KzHHRza7GGy3DAsrMf24PRNQRZ
-# Vf5k25ths0kSqFyNTKPaCr4fG3CTDBAAw19U83nE0bXzKLFa+Ncub+pebamHXZo8
-# /zXmSAggm3f1LLkjjrTcN6u4rXZKvegKCv1HtBtZt8OQjpsjbDtQTZNCxw7LgPA5
-# FNf7vGUiQgOfrjnC06rVcipmfLBfynKmfc8iEZTqYocNdS37WCP78KvQ9KGCAyYw
+# BAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEIH+bBgADlScn
+# OIm2jAHow7ZBFbVpn0YW2qR1OPdVATinMA0GCSqGSIb3DQEBAQUABIIBgIOjGeZx
+# Ey3cL2BlP5v4u4cwk3jVlqgGf865eY1cugkrxq/hVQW/NQL7McUyh0k7/dNq3z6z
+# TdkzvDswGxiPPOzkpO96h1zjCUuytMopNq15RREMlMv/1VlU9aBpofoL9+VTEBu/
+# Y8abd7b+rAyKIpVsSaZsYjT6uQUf12WqyU5DWSnMR3YwkzN1m8akvYaLPBvcNKrI
+# u5o3eJ1+8TV8IpC7P0YJqg8vR9qoJTAT7xGUKQNEuUtL96vtpYpMNbM+SKWXBvWN
+# 6TPoOiIZKLEXxR8kMLlqIDFwzX6zAn1eV8KxF8pdHmMDgtrIHK/jQR928A030JjE
+# 8z7v5/76PXEEY0K1UYlcpzlvjOaaBEBoWgvX+fjyvXqMW3dRj2EjM0iFvCVrZfCZ
+# bU+fMRA/rJ0VRUCxNaRNF8XKcK8d8LmRfsGIeGMxlPd5ROW1dNRlUFCGt249bQyN
+# 9sSfsKhB5Qur4qdBdX/if33TrZH7Wv6lF8qJkjeplD1WA0sqDz2+EHnIU6GCAyYw
 # ggMiBgkqhkiG9w0BCQYxggMTMIIDDwIBATB9MGkxCzAJBgNVBAYTAlVTMRcwFQYD
 # VQQKEw5EaWdpQ2VydCwgSW5jLjFBMD8GA1UEAxM4RGlnaUNlcnQgVHJ1c3RlZCBH
 # NCBUaW1lU3RhbXBpbmcgUlNBNDA5NiBTSEEyNTYgMjAyNSBDQTECEAhP3DNPfkVO
 # 28MPj/mSGDUwDQYJYIZIAWUDBAIBBQCgaTAYBgkqhkiG9w0BCQMxCwYJKoZIhvcN
-# AQcBMBwGCSqGSIb3DQEJBTEPFw0yNjEyMjMwNzU0MzBaMC8GCSqGSIb3DQEJBDEi
-# BCAbiVHLS7q9KJvfMvnPXclrr1BzA7SgZVvk0faJyTUJVzANBgkqhkiG9w0BAQEF
-# AASCAgBXIt1kCHC3DtZ3CSzeg0FrfQ58SuJqNIK/dqxiPPgD11OJ99g55NjSxRVc
-# 6Teco8TQysOCyqrWDzYGak3qRCt3ES9KZs0oCcxpinI1CQUOyeG6csfXlofXckyy
-# N5dIoYZ+Kq8+kFF22xlwxPttMJalTf7um0T0SMXz45JnxfzbA3z2uPKrdOs6uk0O
-# V6FjCMRjcMEqHSvfiajigQua5DQgj9+cKCKacnucfzJ+rgdYRa3kH79G1u88I7ro
-# XtGZUUcOlov0GGF8EeuCcR980Aq0MopDxjhEO/EbrVvfykxySuA/M/ZgYi9ynlN9
-# QNR7S4bcewWS/ThCQmC4D6vgjCPoOXc2ifn6lT6bZN7LNO2D24kYqDvOy7np0qkj
-# GC+dNFbaLlg7VRxzFLGm+VXolEqh9jVfvfjWOs9DH4BO0cqcGfllirz3zSFo2QqL
-# NR1GAYFmPyVYYFDv+gbnEuktJ5bbp4+8Dqtf6EvkuonkxRPx2ZLb5ydBoTa7WpfP
-# d+RbwFMtmlkqd5UWCCCh6ZGrPPzOzcvQ7bxsRxeahKI0beUSuWhn/4Q69+RhfPn8
-# P38VEU6TmXPNmiSNzKTnL0YwJE4XAJpnqSYb4iyC4lC838CjAqkDZihVlvSgU+Vp
-# BZn8ms017nTH3+hzPoOQbWicqZuY6Dfvd4Trx7eTkhceTwo+RA==
+# AQcBMBwGCSqGSIb3DQEJBTEPFw0yNjEyMjMxMDAyMjZaMC8GCSqGSIb3DQEJBDEi
+# BCBtinyLLYPq8YEbnHgpudi3yUPlc54yBQa3B7xpLZ4njTANBgkqhkiG9w0BAQEF
+# AASCAgBRUgxWthhoiX9F93X+nvTo8+RPczQWnd09cCAdn1+56Flol4Oqc8FRxnkA
+# VOjrvx0uUEhah0uIkc78v/ux4fTP8nJGZqPyU6bXFKpr539JrR3E2xtp7/Z1WJwn
+# iq0WHoRZxQ6KzKQ4asc5hPNq2+NsmKkhxOmQPREC2ru9uvzAg+4+ehts4GdcCzPZ
+# 9pdSlbrwnquXfl6arjAATcs3laFiSOgCSRt+cGMmohZ+6W9NvNmNgybsXwQmTo6k
+# tACRlq8M8SroSvExG+TkGP/3LP8Iy/T7KFXkSj8p7dZlGinGwnL0yE4tjupkTKC6
+# bTyBo1nigmcs7Z5TPoefM1OBWRCbZIFzw5R/9QOmROnya+9uBr25ZaLCJGMOlbHj
+# cFwJzE4y2qim1FzSwD5luttOihmsUZYYk7t2LB34OjOi6Arz3fqrOzoCBk403GuR
+# EHsrU3BIqAW+iCBFRRoPJDxsfqQEj4D4GxbsrZ2Ew1bT/dAxBTQmuNwExM5oFuiY
+# aq8XccOUafQyy8yA8iIzji3BmWZklVpUaKhB3iaYoBgB8eDVjmFEyXF0sPGxlf2h
+# pvfn7yEOZ06W0Vff5WInkAQbt7Qwc9k7Yj2geC2V1NTEXrUOr+jRQ8TccU+/N3WP
+# PT6u5dteFDuhpnZKILtcXu1kWCwR3XdAsckYyZwpCHnGF4l90Q==
 # SIG # End signature block

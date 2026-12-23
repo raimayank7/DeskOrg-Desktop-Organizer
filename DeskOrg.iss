@@ -73,11 +73,11 @@ Source: "{#SrcDir}\DeskOrg-Setup-Help.html";    Flags: dontcopy
 Source: "{#SrcDir}\DeskOrg-CodeSigning.cer";    DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#AppName}";           Filename: "{app}\DeskOrgStart.bat"; IconFilename: "{app}\DeskOrg.ico"; WorkingDir: "{app}"; Flags: runminimized
+Name: "{group}\{#AppName}";           Filename: "{app}\DeskOrgStart.bat"; IconFilename: "{app}\DeskOrg.ico"; WorkingDir: "{app}"; Flags: runminimized; AppUserModelID: "NiveshSahayak.DeskOrg"
 Name: "{group}\DeskOrg Guide";        Filename: "{app}\DeskOrg-Guide.html";      IconFilename: "{app}\DeskOrg.ico"
 Name: "{group}\Setup Help";           Filename: "{app}\DeskOrg-Setup-Help.html"; IconFilename: "{app}\DeskOrg.ico"
 Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#AppName}";     Filename: "{app}\DeskOrgStart.bat"; IconFilename: "{app}\DeskOrg.ico"; WorkingDir: "{app}"; Flags: runminimized
+Name: "{autodesktop}\{#AppName}";     Filename: "{app}\DeskOrgStart.bat"; IconFilename: "{app}\DeskOrg.ico"; WorkingDir: "{app}"; Flags: runminimized; AppUserModelID: "NiveshSahayak.DeskOrg"
 
 [InstallDelete]
 ; Remove the old launcher exe left by earlier versions.
@@ -97,9 +97,10 @@ Filename: "{app}\DeskOrg-Guide.html"; Description: "Open the DeskOrg guide (what
 Filename: "powershell.exe"; \
   Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\DeskOrgAutomation.ps1"" Uninstall"; \
   Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "RemoveDeskOrgTask"
-; Remove the trusted certificate on uninstall (matches by subject).
+; Remove the trusted certificate on uninstall, but only when no other Nivesh Sahayak program is installed
+; (they are signed with the same certificate). Also removes the old 2025 DeskOrg certificate.
 Filename: "powershell.exe"; \
-  Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Get-ChildItem Cert:\LocalMachine\Root, Cert:\LocalMachine\TrustedPublisher | Where-Object {{ $_.Subject -eq 'CN=DeskOrg Code Signing (Nivesh Sahayak)' } | Remove-Item -Force -ErrorAction SilentlyContinue"""; \
+  Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$o = @(Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object {{ $_.Publisher -eq 'Nivesh Sahayak' -and $_.DisplayName -ne 'DeskOrg' }); Get-ChildItem Cert:\LocalMachine\Root, Cert:\LocalMachine\TrustedPublisher | Where-Object {{ ($_.Subject -eq 'CN=DeskOrg Code Signing (Nivesh Sahayak)') -or ($o.Count -eq 0 -and $_.Thumbprint -eq 'A0FA0F88EEFC198ECFD98BD1B18A362DA1499E90') } | Remove-Item -Force -ErrorAction SilentlyContinue"""; \
   Flags: runhidden waituntilterminated; RunOnceId: "RemoveDeskOrgCert"
 
 [Code]
