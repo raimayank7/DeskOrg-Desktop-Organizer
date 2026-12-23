@@ -102,13 +102,24 @@ function Resolve-SourcePath {
     if ($Setting -in @('Desktop', 'Downloads')) {
         $p = Get-KnownFolder -Name $Setting
         if (-not $p) { throw "Could not locate the Windows $Setting folder." }
+        Assert-TestRoot $p
         return $p
     }
     $p = [Environment]::ExpandEnvironmentVariables($Setting)
     if (-not (Test-Path -LiteralPath $p -PathType Container)) {
         throw "Configured folder does not exist: $p"
     }
-    return (Get-Item -LiteralPath $p).FullName
+    $full = (Get-Item -LiteralPath $p).FullName
+    Assert-TestRoot $full
+    return $full
+}
+
+function Assert-TestRoot {
+    # Tests set DESKORG_TEST_ROOT: then DeskOrg refuses to touch any folder outside it.
+    param([string]$Path)
+    if ($env:DESKORG_TEST_ROOT -and -not ($Path.TrimEnd('\') + '\').StartsWith(($env:DESKORG_TEST_ROOT.TrimEnd('\') + '\'), [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Test mode: $Path is outside the test folder."
+    }
 }
 
 function Test-FolderName {
@@ -786,8 +797,8 @@ catch {
 # SIG # Begin signature block
 # MIIeUQYJKoZIhvcNAQcCoIIeQjCCHj4CAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCBmEHBJGc+96oeu
-# WY/dRC/vM5cdlQW5cwcCZp78uc1fq6CCF9QwggSWMIIC/qADAgECAhBnkhO6lC+U
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCDgwHCyXCVfr/0/
+# 8Ge8OmBSxWU75mUUoRqglG2lVsU0+aCCF9QwggSWMIIC/qADAgECAhBnkhO6lC+U
 # i0pJgo+wUQOKMA0GCSqGSIb3DQEBCwUAMGMxCzAJBgNVBAYTAklOMQ8wDQYDVQQI
 # DAZQdW5qYWIxETAPBgNVBAcMCEx1ZGhpYW5hMRcwFQYDVQQKDA5OaXZlc2ggU2Fo
 # YXlhazEXMBUGA1UEAwwOTml2ZXNoIFNhaGF5YWswHhcNMjYxMTIyMTUwNDA3WhcN
@@ -919,31 +930,31 @@ catch {
 # MBUGA1UECgwOTml2ZXNoIFNhaGF5YWsxFzAVBgNVBAMMDk5pdmVzaCBTYWhheWFr
 # AhBnkhO6lC+Ui0pJgo+wUQOKMA0GCWCGSAFlAwQCAQUAoIGEMBgGCisGAQQBgjcC
 # AQwxCjAIoAKAAKECgAAwGQYJKoZIhvcNAQkDMQwGCisGAQQBgjcCAQQwHAYKKwYB
-# BAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEINhMQsSP4WPb
-# 18gQs2h0k7qqwv1Ht13hu7VWcDYO6lbpMA0GCSqGSIb3DQEBAQUABIIBgKcXyfKs
-# SpGvQa7SvlKONX+P9QpCFjVlvm4hIuTOulMwXb86yfYE+feOPil3nwYipiE7mR2Z
-# qYvqPvF4ASUlhLlANXHTY/v3xhKOPYetXT427d5JwIR4yc88uct6BcYbKGKGgPCm
-# tywhevrRj6PG7pIl8J1Y0WaVuOHrAQYGPPGZDSoYBItYjbg7rzV9E7VRvuYVw+Fe
-# UOeyao14DNP+7ZL2YWDEP7Tx9cK7TSQ/0Iu3SJhI5CBs4xJjrwoE4jv5Q3dNHx3O
-# aAHdg0FaRqs7UjeCM3oSl+XimCywD0aIbwFfuHHOhRfqwpGc7g3dXhzgstuovFGl
-# /UqCl8uc4Xc7g+SYxgLdzZ0mYXgYkbJo5Mk3I19svBQjdbCelq4nowFcMqRnijmW
-# Cs7LIRHGN8oymXFXwwwXWAyRmOKk03BF6DPS6Q8fNSKvTwJPwTWjjb41IhkIOI4B
-# 1AcUXcodfYT574MjOdSqwvejHuEbmpEHG8akyzkG2UfF6kh32Wv5SU+c+qGCAyYw
+# BAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEIBfoTosS2Atu
+# FfThBjoplMzEWL8tajTQ5eLUFJUrodwoMA0GCSqGSIb3DQEBAQUABIIBgFH+Era7
+# fsiCu2pja6yEK7FNTPLkU+uFv7/OTQjLx/SuNxQoqYVj+9sQnF833pyzL5bPMFoR
+# 0319mNr6Yt6mjoGfCfi2HJWp0aYvZcyd81CptRxr9JZOMnE0yRV0IZx7npgJ9LIf
+# KwKrBresdJn8Wos9j4gUgBhzW3qwUvx/5le5xHQ7x3s31A1uZ7Wluqlo56Pm8UF4
+# oOoQ1wOitqbuyltorCbaJ+8tvnUaS1soGClo2lnouoh7/gHmHc0a9KQqypN4tW8o
+# hCPEbHk2OgvEmSwmlmpShEN2UAycgnhN0Lu1V/m3HaS8GVcET3XL9KA+SlES49HC
+# OdXLwxbGuWQK7aAJKtdL53q2hGz3xr+8eqZpnshPtYtXR2AVTdKOUgJFlpllxN9c
+# Ls3bob5cAN8LN7UYd4Yhq2dDswhiYEB3QBVWpSYqDXmwLzvYmRd2av46MKG7z3WU
+# PYPaP1iNU47w712jTQ3/MV3JMZwzC3JsMtNj8/oDusY1F6yAQB19hQgXDaGCAyYw
 # ggMiBgkqhkiG9w0BCQYxggMTMIIDDwIBATB9MGkxCzAJBgNVBAYTAlVTMRcwFQYD
 # VQQKEw5EaWdpQ2VydCwgSW5jLjFBMD8GA1UEAxM4RGlnaUNlcnQgVHJ1c3RlZCBH
 # NCBUaW1lU3RhbXBpbmcgUlNBNDA5NiBTSEEyNTYgMjAyNSBDQTECEAhP3DNPfkVO
 # 28MPj/mSGDUwDQYJYIZIAWUDBAIBBQCgaTAYBgkqhkiG9w0BCQMxCwYJKoZIhvcN
-# AQcBMBwGCSqGSIb3DQEJBTEPFw0yNjEyMDgxNTQ0NDZaMC8GCSqGSIb3DQEJBDEi
-# BCBfKbJwNsCzoNKjPsWpSOWZTtfwzFfthq1uerJAfJNGrjANBgkqhkiG9w0BAQEF
-# AASCAgBK2d6Pb7SAB9b9PQisp0Bow0qsBFDPvfBSae1+cEPfX8ySL2GFhAj7A8r9
-# s3pGQ5QicjUFKLKNm5kBRQ6X9C9irQx1J2W2xaCwv562torickaUlp5bAlGWtQr1
-# Kgk7IJKBdE3TGQ5MOBVM7FDb+SIDCh3PMhh+LCFSu0+wQqnZ0gapwbho5B4GTEaw
-# hhggc2LGMk3mj/yX/KHG7gN6RDz6PYbozJhxJQ1pzc9jvE86riAR2244gNlIlSqK
-# j5Tx4edCQITZlS9miZGZBTBfU8lPRg5Iu27Gj+k+5eGkMCNc/7ZidfChzW3XJnO0
-# nfZHCojZaNI6S/ULETwuI5pjXxvg/GNw/H+D+OGfv295ofQb3WZ2Nml/WcKAptj1
-# uREBHNjP9eoTpQHc0/uKfrww62hKvud1DSQXs7PGYz3K8CoETKyPCZYEYmOtTjaZ
-# v5XmdF4X75bvwXzbSUcMjBMb0NMfYVvRaSdUdQwJmUTZS6cHinoVcgStvVttug2v
-# 1SYspu/okPidMO5I0ybIF3vs5UikNlCY8DxOOhbddZote6IzAi71+FHb943q6sx/
-# sbs5zpUZrzs0xF61FLRnbst1uolcXGv8nf5hs4RPW6e/HpTbAAQcQ8oFXSZOFugf
-# kwUWx0614zuRuIN+OpRjTyLbsPZ8kfOXp+MENoPBLNbL/PdBrg==
+# AQcBMBwGCSqGSIb3DQEJBTEPFw0yNjEyMjMwNzU0MzFaMC8GCSqGSIb3DQEJBDEi
+# BCCAbcq+FFCuidjt5+iaiboJ3Y4Y+XFWAv2HxtDmFCKqUTANBgkqhkiG9w0BAQEF
+# AASCAgAb0HxX7pZBCHhgAhhZ0U2hto2A6c1H/F5i0wj/HrJmRh31BvzANZStEUaO
+# MbXxjCgl4sKdVQiuJUnzfnQc1zWdr8i27iVNI7IoHNq//lnbBmQLNtwx4gTRXsga
+# pEPt9bIww4YL3ibcciLRrP+gxAS5r9MDVWmJJsrF5TQ8z6dmX0L45WTlS4H17+Zq
+# 2sQ88BqpRxCqUk3M6CCZCMSPnt6JTJ5AtiKHSFIZzj0bOxI5H4rjLngWo9EvSMc0
+# EhHtHDQN/SZwsofao46ewPTRyaARqMAX+b/Tr1Zhf3tz8GJvVsbqtmXAsBv5jB3Z
+# llHY8q6FayKhY7HjAj8UXAzRruTlXq00BFwNu/RJO2Kyin4ASsrnVRUGa7ZmuNFI
+# AjKvyP+Ce2Aj0I+1Hm4+gFRo6J7gVIc2XQun8NQwPyYhj3ef2oJ4M30bsLuVM8Kr
+# cLTvQz9sXiiC0PMRRD/u6KfqORff+8BHyfaGMIqZRZhtKgdarDvPJZkTKt/zba/v
+# P5dPnWR/FQPHmj5TZqwQ3mEksypN8ryJ7hR7Mhr7x7pz73K8fzdJMAghJCBRQXAI
+# w+RgxyX/bYqwOFehMK7Q7QpN5R+bJIN8IlH7swwHJenLx7Nvxu4JXhnY0qBjdZbc
+# imYNw2Jhih0bQ6/wmT9NWGKwDSl8rMwyng4WKTeMRSl4ycQ+Yw==
 # SIG # End signature block

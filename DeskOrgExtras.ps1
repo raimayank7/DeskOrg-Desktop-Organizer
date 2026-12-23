@@ -7,8 +7,20 @@
 # Credits: Nivesh Sahayak | https://www.niveshsahayak.in
 # ==========================================================
 
-$script:AppVersion = '1.2.0'
-$script:UpdateUrl = 'https://deskorg.niveshsahayak.in/version.json'
+$script:AppVersion = '1.3.0'
+# Version file (owner rule 10): { "version", "date", "notes": [..] or "text", "download" (or "url") }.
+$script:UpdateUrl = $(if ($env:DESKORG_UPDATEURL) { $env:DESKORG_UPDATEURL } else { 'https://deskorg.niveshsahayak.in/version.json' })
+# Test switches (only for testing on scratch folders; normal use sets none of them):
+#   DESKORG_TEST_INSTANCE = own name for the one-copy lock (so a test never talks to a real running DeskOrg)
+#   DESKORG_UPDATEURL     = a version file (path or address) instead of the real one;  DESKORG_UPDATEMS = first check after N ms
+#   DESKORG_PROMOS        = a sponsor list (path or address);  DESKORG_INDIA = 1 shows India-only cards;  DESKORG_CARDMS = rotate time
+#   DESKORG_DRYRUN        = a text file: links that would open (WhatsApp, e-mail, cards, download) are written there instead
+#   DESKORG_SHOT          = picture of the main window (png), then DeskOrg closes;  DESKORG_PAGE = page to show first
+#   DESKORG_CLICKTEST     = test script run inside the window (presses every real button); DESKORG_TEST_ROOT = only folders inside it may be tidied
+#   DESKORG_PICK          = test folder used instead of Windows file/folder pickers ('cancel' = Cancel)
+#   DESKORG_OPEN          = report | update | news | about: opens that window;  DESKORG_DIALOGSHOT = picture of it (png)
+#   DESKORG_PRESS         = button to press in that window (wa, mail, copy / download, later, skip)
+#   DESKORG_TESTSCALE     = 1.25 / 1.5 (picture at that Windows scaling);  DESKORG_TESTSCREEN = 1366x768 (screen size in pixels)
 $script:OrganizerScript = Join-Path $AppFolder 'DeskOrgOrganizer.ps1'
 $script:PauseFile = Join-Path $DataFolder 'paused.flag'
 $script:PreviewFile = Join-Path $DataFolder 'preview.json'
@@ -43,7 +55,7 @@ function Read-JsonSafe {
 # ---------------- SETTINGS ----------------
 
 function Get-Settings {
-    $d = @{ Language = 'en'; TextScale = 100; HighContrast = $false; FirstRunDone = $false; LastSeenVersion = '' }
+    $d = @{ Language = 'en'; TextScale = 100; HighContrast = $false; FirstRunDone = $false; LastSeenVersion = ''; HideSponsor = $false }
     $j = Read-JsonSafe $script:SettingsFile
     if ($j) { foreach ($k in @($d.Keys)) { if ($null -ne $j.$k) { $d[$k] = $j.$k } } }
     return $d
@@ -127,7 +139,17 @@ $script:Str = @{
     'set.size' = @('Text size', 'लिखावट का आकार', 'ਲਿਖਤ ਦਾ ਆਕਾਰ')
     'set.contrast' = @('High contrast text', 'ज़्यादा कंट्रास्ट वाली लिखावट', 'ਵੱਧ ਕੰਟ੍ਰਾਸਟ ਵਾਲੀ ਲਿਖਤ')
     'priv.title' = @('Private by design', 'डिज़ाइन से ही निजी', 'ਡਿਜ਼ਾਈਨ ਤੋਂ ਹੀ ਨਿੱਜੀ')
-    'priv.text' = @('DeskOrg works only on this PC. It never uploads your files or their names. The only thing it asks the internet is whether a newer version exists.', 'DeskOrg केवल इसी पीसी पर काम करता है। यह आपकी फ़ाइलें या उनके नाम कभी अपलोड नहीं करता। यह इंटरनेट से केवल इतना पूछता है कि नया संस्करण है या नहीं।', 'DeskOrg ਸਿਰਫ਼ ਇਸੇ ਪੀਸੀ ਤੇ ਕੰਮ ਕਰਦਾ ਹੈ। ਇਹ ਤੁਹਾਡੀਆਂ ਫ਼ਾਈਲਾਂ ਜਾਂ ਉਨ੍ਹਾਂ ਦੇ ਨਾਂ ਕਦੇ ਅਪਲੋਡ ਨਹੀਂ ਕਰਦਾ। ਇਹ ਇੰਟਰਨੈੱਟ ਤੋਂ ਸਿਰਫ਼ ਇਹ ਪੁੱਛਦਾ ਹੈ ਕਿ ਨਵਾਂ ਵਰਜਨ ਹੈ ਜਾਂ ਨਹੀਂ।')
+    'priv.text' = @('DeskOrg works only on this PC. It never uploads your files or their names. It uses the internet for two things only: to ask once a day whether a newer version exists, and to download the list of sponsor cards and their pictures from share.groupchaton.com. Nothing about you or your PC is sent.', 'DeskOrg केवल इसी पीसी पर काम करता है। यह आपकी फ़ाइलें या उनके नाम कभी अपलोड नहीं करता। यह इंटरनेट का उपयोग केवल दो कामों के लिए करता है: दिन में एक बार यह पूछना कि नया संस्करण है या नहीं, और share.groupchaton.com से स्पॉन्सर कार्ड की सूची और उनकी तस्वीरें डाउनलोड करना। आपके या आपके पीसी के बारे में कुछ भी नहीं भेजा जाता।', 'DeskOrg ਸਿਰਫ਼ ਇਸੇ ਪੀਸੀ ਤੇ ਕੰਮ ਕਰਦਾ ਹੈ। ਇਹ ਤੁਹਾਡੀਆਂ ਫ਼ਾਈਲਾਂ ਜਾਂ ਉਨ੍ਹਾਂ ਦੇ ਨਾਂ ਕਦੇ ਅਪਲੋਡ ਨਹੀਂ ਕਰਦਾ। ਇਹ ਇੰਟਰਨੈੱਟ ਸਿਰਫ਼ ਦੋ ਕੰਮਾਂ ਲਈ ਵਰਤਦਾ ਹੈ: ਦਿਨ ਵਿੱਚ ਇੱਕ ਵਾਰ ਇਹ ਪੁੱਛਣਾ ਕਿ ਨਵਾਂ ਵਰਜਨ ਹੈ ਜਾਂ ਨਹੀਂ, ਅਤੇ share.groupchaton.com ਤੋਂ ਸਪਾਂਸਰ ਕਾਰਡਾਂ ਦੀ ਸੂਚੀ ਅਤੇ ਉਨ੍ਹਾਂ ਦੀਆਂ ਤਸਵੀਰਾਂ ਡਾਊਨਲੋਡ ਕਰਨਾ। ਤੁਹਾਡੇ ਜਾਂ ਤੁਹਾਡੇ ਪੀਸੀ ਬਾਰੇ ਕੁਝ ਵੀ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ।')
+    'rep.menu' = @('Report a problem', 'समस्या बताएँ', 'ਸਮੱਸਿਆ ਦੱਸੋ')
+    'rep.menu.d' = @('Tell us what went wrong. You send it yourself on WhatsApp or by e-mail.', 'बताएँ क्या गलत हुआ। आप इसे खुद WhatsApp या ई-मेल से भेजते हैं।', 'ਦੱਸੋ ਕੀ ਗ਼ਲਤ ਹੋਇਆ। ਤੁਸੀਂ ਇਸਨੂੰ ਆਪ WhatsApp ਜਾਂ ਈ-ਮੇਲ ਨਾਲ ਭੇਜਦੇ ਹੋ।')
+    'upd.menu' = @('Check for a new version', 'नया संस्करण देखें', 'ਨਵਾਂ ਵਰਜਨ ਵੇਖੋ')
+    'upd.menu.d' = @('DeskOrg also checks once a day by itself. It never installs anything by itself.', 'DeskOrg दिन में एक बार खुद भी देखता है। यह खुद कुछ भी इंस्टॉल नहीं करता।', 'DeskOrg ਦਿਨ ਵਿੱਚ ਇੱਕ ਵਾਰ ਆਪ ਵੀ ਵੇਖਦਾ ਹੈ। ਇਹ ਆਪ ਕੁਝ ਵੀ ਇੰਸਟਾਲ ਨਹੀਂ ਕਰਦਾ।')
+    'about.title' = @('About DeskOrg', 'DeskOrg के बारे में', 'DeskOrg ਬਾਰੇ')
+    'about.sponsor' = @('Support us / Become a sponsor', 'हमारा साथ दें / स्पॉन्सर बनें', 'ਸਾਡਾ ਸਾਥ ਦਿਓ / ਸਪਾਂਸਰ ਬਣੋ')
+    'about.sponsor.d' = @('DeskOrg is free. Sponsors and supporters keep it that way.', 'DeskOrg मुफ़्त है। स्पॉन्सर और समर्थक इसे ऐसा ही रखते हैं।', 'DeskOrg ਮੁਫ਼ਤ ਹੈ। ਸਪਾਂਸਰ ਅਤੇ ਸਮਰਥਕ ਇਸਨੂੰ ਇਸੇ ਤਰ੍ਹਾਂ ਰੱਖਦੇ ਹਨ।')
+    'about.cards' = @('Show sponsor cards', 'स्पॉन्सर कार्ड दिखाएँ', 'ਸਪਾਂਸਰ ਕਾਰਡ ਵਿਖਾਓ')
+    'card.tag' = @('Sponsored', 'प्रायोजित', 'ਸਪਾਂਸਰਡ')
+    'card.hide' = @('Hide sponsor cards', 'स्पॉन्सर कार्ड छिपाएँ', 'ਸਪਾਂਸਰ ਕਾਰਡ ਲੁਕਾਓ')
     'first.title' = @('Welcome to DeskOrg', 'DeskOrg में आपका स्वागत है', 'DeskOrg ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ')
     'first.text' = @("DeskOrg keeps your folders tidy. Nothing moves until you press a button, and every tidy-up can be undone.`n`nWhich folders should it look after?", "DeskOrg आपके फ़ोल्डर व्यवस्थित रखता है। जब तक आप बटन नहीं दबाते कुछ नहीं हिलता, और हर व्यवस्था वापस की जा सकती है।`n`nयह कौन-से फ़ोल्डर सँभाले?", "DeskOrg ਤੁਹਾਡੇ ਫ਼ੋਲਡਰ ਸੰਭਾਲ ਕੇ ਰੱਖਦਾ ਹੈ। ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਬਟਨ ਨਹੀਂ ਦਬਾਉਂਦੇ ਕੁਝ ਨਹੀਂ ਹਿੱਲਦਾ, ਅਤੇ ਹਰ ਸੰਭਾਲ ਵਾਪਸ ਹੋ ਸਕਦੀ ਹੈ।`n`nਇਹ ਕਿਹੜੇ ਫ਼ੋਲਡਰ ਸੰਭਾਲੇ?")
     'first.desktop' = @('My Desktop', 'मेरा डेस्कटॉप', 'ਮੇਰਾ ਡੈਸਕਟਾਪ')
@@ -150,6 +172,14 @@ function T {
 # ---------------- WHAT'S NEW ----------------
 
 $script:Changes = @(
+    @{ Version = '1.3.0'; Items = @(
+        'New DeskOrg icon built on the Nivesh Sahayak emblem, also in the Setup.',
+        'One-click Setup: it opens straight on Install, makes the shortcuts and offers to open DeskOrg at the end.',
+        'Report a problem: write what went wrong and send it yourself on WhatsApp or by e-mail (Settings page, History page, tray menu, Shift+F1).',
+        'Check for a new version: once a day, quietly, a minute after start. When there is one you choose Download, Later or Skip this version. DeskOrg never installs anything by itself.',
+        'A small sponsor card at the bottom of the pages keeps DeskOrg free. It never shows while DeskOrg is working and can be hidden on the Settings page.',
+        'The window now fits small screens and larger Windows text sizes.',
+        'Fixed: closing the window with X quit DeskOrg; now it keeps running near the clock as intended.') },
     @{ Version = '1.2.0'; Items = @(
         'First-run welcome: choose Desktop and/or Downloads and see a preview before anything moves.',
         'History page: every tidy-up listed, with Undo for a whole run or for one single file, and the reason each file moved.',
@@ -169,8 +199,8 @@ $script:Changes = @(
 function Enter-SingleInstance {
     # Returns $false (after asking the running one to come forward) when DeskOrg is already open.
     $created = $false
-    $script:InstanceMutex = New-Object System.Threading.Mutex($true, 'Local\DeskOrgControlCenter', [ref]$created)
-    $script:ShowEvent = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::AutoReset, 'Local\DeskOrgShowWindow')
+    $script:InstanceMutex = New-Object System.Threading.Mutex($true, ('Local\DeskOrgControlCenter' + [string]$env:DESKORG_TEST_INSTANCE), [ref]$created)
+    $script:ShowEvent = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::AutoReset, ('Local\DeskOrgShowWindow' + [string]$env:DESKORG_TEST_INSTANCE))
     if (-not $created) {
         [void]$script:ShowEvent.Set()
         return $false
@@ -246,6 +276,7 @@ function Show-Dialog {
     [void]$s.Children.Add($row)
     $outer.Child = $s
     $w.Content = $outer
+    Register-DialogShot $w
     [void]$w.ShowDialog()
     return $state.Result
 }
@@ -280,10 +311,11 @@ function Start-OrganizerJob {
 
     $argList = @(
         '--headless', 'powershell.exe', '-NoLogo', '-NoProfile',
-        '-ExecutionPolicy', 'AllSigned',
+        '-ExecutionPolicy', $(if ($env:DESKORG_TEST_ROOT) { 'Bypass' } else { 'AllSigned' }),   # tests run unsigned copies
         '-File', "`"$script:OrganizerScript`""
     ) + $Switches
 
+    if ($script:CardBorder) { $script:CardBorder.Visibility = 'Collapsed' }   # no sponsor card while DeskOrg works
     $script:JobProc = Start-Process -FilePath 'conhost.exe' -ArgumentList $argList `
         -WorkingDirectory $AppFolder -PassThru -ErrorAction Stop
     $script:JobDone = $OnDone
@@ -295,6 +327,7 @@ function Start-OrganizerJob {
             if ($script:JobProc -and $script:JobProc.HasExited) {
                 $script:JobTimer.Stop()
                 if ($script:ProgressBar) { $script:ProgressBar.Visibility = 'Collapsed' }
+                if ($script:CardBorder -and $script:CardList.Count -and -not $script:Settings.HideSponsor) { $script:CardBorder.Visibility = 'Visible' }
                 $cb = $script:JobDone
                 $script:JobDone = $null
                 if ($cb) { & $cb }
@@ -920,7 +953,8 @@ function Show-RulesEditor {
     $c.btnAddFolder.Add_Click({
         $fb = New-Object System.Windows.Forms.FolderBrowserDialog
         $fb.Description = 'Choose a folder for DeskOrg to tidy'
-        if ($fb.ShowDialog() -eq 'OK') { [void]$dtFolders.Rows.Add($fb.SelectedPath, 'Leave', 'None') }
+        $picked = Get-PickedPath $fb
+        if ($picked) { [void]$dtFolders.Rows.Add($picked, 'Leave', 'None') }
     }.GetNewClosure())
 
     # Reads the editor, checks everything, and returns the rules object (or throws a plain message).
@@ -1048,9 +1082,10 @@ function Show-RulesEditor {
             $dlg = New-Object Microsoft.Win32.SaveFileDialog
             $dlg.Filter = 'DeskOrg rules (*.json)|*.json'
             $dlg.FileName = 'DeskOrg rules.json'
-            if ($dlg.ShowDialog()) {
-                ($out | ConvertTo-Json -Depth 8) | Set-Content -LiteralPath $dlg.FileName -Encoding UTF8
-                [void](Show-Dialog "Rules exported to:`n$($dlg.FileName)")
+            $picked = Get-PickedPath $dlg
+            if ($picked) {
+                ($out | ConvertTo-Json -Depth 8) | Set-Content -LiteralPath $picked -Encoding UTF8
+                [void](Show-Dialog "Rules exported to:`n$picked")
             }
         }
         catch { [void](Show-Dialog $_.Exception.Message 'DeskOrg' -Warn) }
@@ -1060,10 +1095,11 @@ function Show-RulesEditor {
         try {
             $dlg = New-Object Microsoft.Win32.OpenFileDialog
             $dlg.Filter = 'DeskOrg rules (*.json)|*.json'
-            if ($dlg.ShowDialog()) {
-                $r = Read-JsonSafe $dlg.FileName
+            $picked = Get-PickedPath $dlg
+            if ($picked) {
+                $r = Read-JsonSafe $picked
                 if ($null -eq $r -or -not $r.Extensions -or -not $r.SourceFolder) { throw 'That file is not a DeskOrg rules file.' }
-                & $load $dlg.FileName
+                & $load $picked
                 [void](Show-Dialog 'Rules loaded into the editor. Press Save to use them.')
             }
         }
@@ -1192,6 +1228,7 @@ function Apply-Language {
         $items[0].Text = T 'tray.open'; $items[1].Text = T 'tray.now'; $items[2].Text = T 'tray.undo'
         $script:TrayPause.Text = if (Test-Paused) { T 'tray.resume' } else { T 'tray.pause' }
         $items[$items.Count - 1].Text = T 'tray.exit'
+        if ($script:TrayReport) { $script:TrayReport.Text = T 'rep.menu'; $script:TrayUpdate.Text = T 'upd.menu'; $script:TrayNews.Text = T 'hist.whatsnew' }
     }
     Navigate-To $script:CurrentPage
 }
@@ -1278,6 +1315,15 @@ function Initialize-Tray {
         $script:TrayPause.Add_Click({ Set-Paused (-not (Test-Paused)) })
 
         [void]$menu.Items.Add('-')
+        $script:TrayReport = $menu.Items.Add((T 'rep.menu'))
+        $script:TrayReport.Image = Get-WaBitmap
+        $script:TrayReport.Add_Click({ Show-ControlCenter; Show-Report })
+        $script:TrayUpdate = $menu.Items.Add((T 'upd.menu'))
+        $script:TrayUpdate.Add_Click({ Show-ControlCenter; Start-UpdateCheck -Manual })
+        $script:TrayNews = $menu.Items.Add((T 'hist.whatsnew'))
+        $script:TrayNews.Add_Click({ Show-ControlCenter; Show-WhatsNew })
+
+        [void]$menu.Items.Add('-')
         $quit = $menu.Items.Add((T 'tray.exit'))
         $quit.Add_Click({ $script:RealExit = $true; $script:Window.Close() })
 
@@ -1322,9 +1368,13 @@ function Initialize-WindowBehaviour {
     # Keyboard shortcuts.
     $script:Window.Add_PreviewKeyDown({
         param($sender, $e)
-        $ctrl = ([System.Windows.Input.Keyboard]::Modifiers -band [System.Windows.Input.ModifierKeys]::Control) -ne 0
+        $mods = [System.Windows.Input.Keyboard]::Modifiers
+        if ($env:DESKORG_CLICKTEST -and $null -ne $global:CTMods) { $mods = $global:CTMods }   # tests: Ctrl/Shift held by the test
+        $ctrl = ($mods -band [System.Windows.Input.ModifierKeys]::Control) -ne 0
         $k = [string]$e.Key
-        if ($k -eq 'F1') { Open-FileSafely (Join-Path $AppFolder 'DeskOrg-Guide.html') 'the guide'; $e.Handled = $true }
+        $shift = ($mods -band [System.Windows.Input.ModifierKeys]::Shift) -ne 0
+        if ($k -eq 'F1' -and $shift) { Show-Report; $e.Handled = $true }
+        elseif ($k -eq 'F1') { Open-FileSafely (Join-Path $AppFolder 'DeskOrg-Guide.html') 'the guide'; $e.Handled = $true }
         elseif ($ctrl -and $k -eq 'P') { Show-PreviewWindow; $e.Handled = $true }
         elseif ($ctrl -and $k -eq 'O') { Invoke-OrganizeNow; $e.Handled = $true }
         elseif ($ctrl -and $k -eq 'Z') { Invoke-UndoLast; $e.Handled = $true }
@@ -1347,49 +1397,447 @@ function Initialize-WindowBehaviour {
     $script:Window.Add_ContentRendered({
         if ($script:WelcomeDone) { return }
         $script:WelcomeDone = $true
+        # Tests only: a script that presses every real button of the real windows.
+        if ($env:DESKORG_CLICKTEST) { . $env:DESKORG_CLICKTEST }
         if (-not $script:Settings.FirstRunDone) { Show-FirstRun }
         elseif ([string]$script:Settings.LastSeenVersion -ne $script:AppVersion) {
             Show-WhatsNew
             Update-Setting 'LastSeenVersion' $script:AppVersion
         }
+        Invoke-TestHooks
+    })
+    $script:Window.Add_SourceInitialized({ Fit-WindowToScreen })
+}
+
+# ---------------- SMALL SCREENS AND TEST PICTURES ----------------
+
+function Get-TestScale { $k = 1.0; if ($env:DESKORG_TESTSCALE) { try { $k = [double]::Parse($env:DESKORG_TESTSCALE, [Globalization.CultureInfo]::InvariantCulture) } catch { } }; return $k }
+
+function Get-WorkSize {
+    # Usable screen size in WPF units (tests: DESKORG_TESTSCREEN + DESKORG_TESTSCALE stand for a smaller screen / larger text).
+    $wa = [System.Windows.SystemParameters]::WorkArea
+    $aw = $wa.Width; $ah = $wa.Height
+    if ($env:DESKORG_TESTSCREEN -match '^(\d+)x(\d+)$') {
+        $k = Get-TestScale
+        $aw = [double]$Matches[1] / $k; $ah = ([double]$Matches[2] - 40) / $k   # 40 px taskbar
+    }
+    return @{ W = $aw; H = $ah; Area = $wa }
+}
+
+function Set-DialogFit {
+    # A dialog never grows past the screen: its content scrolls instead.
+    param($Win, $Content)
+    $sv = New-Object System.Windows.Controls.ScrollViewer
+    $sv.VerticalScrollBarVisibility = 'Auto'
+    $sv.HorizontalScrollBarVisibility = 'Disabled'
+    $sv.Content = $Content
+    $ws = Get-WorkSize
+    $Win.MaxHeight = $ws.H
+    if ($Win.Width -gt $ws.W) { $Win.Width = $ws.W }
+    $Win.Content = $sv
+}
+
+function Fit-WindowToScreen {
+    # The window must fit the screen: 1366x768 laptops and 125 %/150 % Windows text sizes leave far less room.
+    $ws = Get-WorkSize
+    $wa = $ws.Area; $aw = $ws.W; $ah = $ws.H
+    $win = $script:Window
+    if ($win.MinWidth -gt $aw) { $win.MinWidth = [Math]::Max(600, $aw) }
+    if ($win.MinHeight -gt $ah) { $win.MinHeight = [Math]::Max(420, $ah) }
+    if ($win.Width -gt $aw) { $win.Width = $aw }
+    if ($win.Height -gt $ah) { $win.Height = $ah }
+    if (-not ($env:DESKORG_SHOT -or $env:DESKORG_DIALOGSHOT -or $env:DESKORG_CLICKTEST)) {
+        $win.Left = $wa.Left + [Math]::Max(0, ($wa.Width - $win.Width) / 2)
+        $win.Top = $wa.Top + [Math]::Max(0, ($wa.Height - $win.Height) / 2)
+    }
+}
+
+function Save-VisualPicture {
+    # Picture of one of DeskOrg's own windows (its content, drawn by WPF itself: never the screen).
+    param($Win, [string]$Path)
+    try {
+        $k = Get-TestScale
+        $root = $Win.Content
+        if ($root -is [System.Windows.Controls.ScrollViewer] -and $root.Content -and -not $env:DESKORG_SHOTVIEW) { $root = $root.Content }
+        $mg = $root.Margin
+        $cw = [Math]::Max(1, $root.ActualWidth); $ch = [Math]::Max(1, $root.ActualHeight)
+        $wd = $cw + $mg.Left + $mg.Right; $ht = $ch + $mg.Top + $mg.Bottom
+        $dv = New-Object System.Windows.Media.DrawingVisual
+        $dc = $dv.RenderOpen()
+        $dc.DrawRectangle($Win.Background, $null, (New-Object System.Windows.Rect(0, 0, $wd, $ht)))
+        $vb = New-Object System.Windows.Media.VisualBrush($root)
+        $dc.DrawRectangle($vb, $null, (New-Object System.Windows.Rect($mg.Left, $mg.Top, $cw, $ch)))
+        $dc.Close()
+        $bmp = New-Object System.Windows.Media.Imaging.RenderTargetBitmap([int][Math]::Ceiling($wd * $k), [int][Math]::Ceiling($ht * $k), (96 * $k), (96 * $k), [System.Windows.Media.PixelFormats]::Pbgra32)
+        $bmp.Render($dv)
+        $enc = New-Object System.Windows.Media.Imaging.PngBitmapEncoder
+        $enc.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($bmp))
+        $fs = [IO.File]::Create($Path); $enc.Save($fs); $fs.Close()
+    } catch { Write-Host ('picture failed: ' + $_.Exception.Message) }
+}
+
+function Register-DialogShot {
+    # Tests only (DESKORG_DIALOGSHOT): picture of this window, optional button press, then it closes.
+    param($Win, [scriptblock]$BeforeShot, [scriptblock]$Press)
+    if (-not $env:DESKORG_DIALOGSHOT) { return }
+    $script:ShotWin = $Win; $script:ShotBefore = $BeforeShot; $script:ShotPress = $Press
+    $Win.Add_ContentRendered({
+        $t = New-Object System.Windows.Threading.DispatcherTimer
+        $t.Interval = [TimeSpan]::FromMilliseconds(700)
+        $t.Add_Tick({
+            $this.Stop()
+            if ($script:ShotBefore) { & $script:ShotBefore }
+            $script:ShotWin.UpdateLayout()
+            Save-VisualPicture $script:ShotWin $env:DESKORG_DIALOGSHOT
+            if ($script:ShotPress) { & $script:ShotPress }
+            if ($script:ShotWin.IsVisible) { $script:ShotWin.Close() }
+        })
+        $t.Start()
     })
 }
 
-# ---------------- UPDATE CHECK ----------------
+function Set-ClipText {
+    # Puts text on the clipboard. Tests: written to DESKORG_DRYRUN instead (the owner's clipboard is left alone).
+    param([string]$Text)
+    if ($env:DESKORG_DRYRUN) { [IO.File]::AppendAllText($env:DESKORG_DRYRUN, "clipboard $($Text.Length) letters`r`n"); return }
+    [System.Windows.Clipboard]::SetText($Text)
+}
+
+function Get-PickedPath {
+    # Shows a Windows file or folder picker. Tests: DESKORG_PICK gives the answer instead ('cancel' = Cancel).
+    param($Dialog)
+    if ($env:DESKORG_PICK) {
+        if ($env:DESKORG_PICK -eq 'cancel') { return $null }
+        if ($Dialog -is [System.Windows.Forms.FolderBrowserDialog]) { $f = Join-Path $env:DESKORG_PICK 'Picked folder'; [void](New-Item -ItemType Directory -Force -Path $f); return $f }
+        return (Join-Path $env:DESKORG_PICK 'DeskOrg rules.json')
+    }
+    if ($Dialog -is [System.Windows.Forms.FolderBrowserDialog]) { if ($Dialog.ShowDialog() -eq 'OK') { return $Dialog.SelectedPath }; return $null }
+    if ($Dialog.ShowDialog()) { return $Dialog.FileName }
+    return $null
+}
+
+function Start-Outside {
+    # Starts another program (Explorer, Notepad, a file). Tests: written to DESKORG_DRYRUN instead.
+    param([string]$File, [string]$Arguments = '')
+    if ($env:DESKORG_DRYRUN) { [IO.File]::AppendAllText($env:DESKORG_DRYRUN, "start $File $Arguments`r`n"); return }
+    if ($Arguments) { Start-Process -FilePath $File -ArgumentList $Arguments -ErrorAction Stop } else { Start-Process -FilePath $File -ErrorAction Stop }
+}
+
+function Open-Link {
+    # Opens an address in the normal browser / WhatsApp / e-mail program (tests: written to DESKORG_DRYRUN instead).
+    param([string]$Url, [string]$What = 'link')
+    if ($env:DESKORG_DRYRUN) { [IO.File]::AppendAllText($env:DESKORG_DRYRUN, "$What $Url`r`n"); return $true }
+    try { Start-Process $Url; return $true } catch { return $false }
+}
+
+function Test-Busy { return [bool]($script:JobProc -and -not $script:JobProc.HasExited) }
+
+# ---------------- WHATSAPP LOGO ----------------
+
+$script:WaFile = Join-Path $AppFolder 'wa-green.png'
+
+function New-WaImage {
+    param([int]$Size = 18)
+    if (-not (Test-Path -LiteralPath $script:WaFile)) { return $null }
+    try {
+        $bi = New-Object System.Windows.Media.Imaging.BitmapImage
+        $bi.BeginInit(); $bi.UriSource = [Uri]::new($script:WaFile); $bi.CacheOption = 'OnLoad'; $bi.EndInit(); $bi.Freeze()
+        $img = New-Object System.Windows.Controls.Image
+        $img.Source = $bi; $img.Width = $Size; $img.Height = $Size; $img.Margin = '0,0,8,0'; $img.VerticalAlignment = 'Center'
+        [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($img, 'HighQuality')
+        return $img
+    } catch { return $null }
+}
+
+function Get-WaBitmap {
+    # Small WhatsApp logo for the tray menu (Windows Forms).
+    if ($script:WaBmp) { return $script:WaBmp }
+    try {
+        if (Test-Path -LiteralPath $script:WaFile) {
+            $src = [System.Drawing.Image]::FromStream((New-Object IO.MemoryStream(, [IO.File]::ReadAllBytes($script:WaFile))))
+            $script:WaBmp = New-Object System.Drawing.Bitmap($src, 16, 16)
+        }
+    } catch { }
+    return $script:WaBmp
+}
+
+function New-DialogButton {
+    param([string]$Text, [switch]$Primary, [switch]$Wa)
+    $b = New-Object System.Windows.Controls.Button
+    $row = New-Object System.Windows.Controls.StackPanel
+    $row.Orientation = 'Horizontal'
+    if ($Wa) { $img = New-WaImage 18; if ($img) { [void]$row.Children.Add($img) } }
+    $tb = New-Object System.Windows.Controls.TextBlock
+    $tb.Text = $Text; $tb.VerticalAlignment = 'Center'
+    [void]$row.Children.Add($tb)
+    $b.Content = $row
+    $b.Padding = '16,8'
+    $b.Margin = '0,0,8,0'
+    $b.MinWidth = 84
+    Set-DeskOrgButtonStyle -Button $b -NormalBackground $(if ($Primary) { '#123A35' } else { $script:C.Panel2 }) -NormalBorder $(if ($Primary) { $script:C.Teal } else { $script:C.Border })
+    return $b
+}
+
+function New-DarkBox {
+    param([switch]$Multi, [int]$Height = 0, [switch]$ReadOnly)
+    $tb = New-Object System.Windows.Controls.TextBox
+    $tb.Background = $script:C.Panel2
+    $tb.Foreground = $script:C.Text
+    $tb.BorderBrush = $script:C.Border
+    $tb.CaretBrush = $script:C.Teal
+    $tb.Padding = '8,6'
+    $tb.FontSize = 13
+    if ($Multi) { $tb.AcceptsReturn = $true; $tb.TextWrapping = 'Wrap'; $tb.VerticalScrollBarVisibility = 'Auto' }
+    if ($Height -gt 0) { $tb.Height = $Height }
+    if ($ReadOnly) { $tb.IsReadOnly = $true; $tb.Background = $script:C.Panel; $tb.Foreground = $script:C.Muted; $tb.FontSize = 12 }
+    return $tb
+}
+
+# ---------------- REPORT A PROBLEM (owner rule 2) ----------------
+# The user writes what went wrong; DeskOrg shows the exact text and opens WhatsApp or the e-mail program.
+# The user presses Send there. Never any file names, paths or contents: only DeskOrg's version and Windows.
+
+$script:Contact = @{ Name = 'Nivesh Sahayak (Love Rai)'; WhatsApp = '918054009300'; Email = 'loveraimfd@gmail.com' }
+
+function Get-ReportText {
+    param([string]$What, [string]$Who)
+    $os = ''
+    try { $o = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop; $os = "$($o.Caption) (build $($o.BuildNumber), $($o.OSArchitecture))" } catch { $os = [Environment]::OSVersion.VersionString }
+    $lines = @("Problem report: DeskOrg $($script:AppVersion)", "Windows: $os", "Language: $($script:Lang)", "Date: $((Get-Date).ToString('dd MMM yyyy HH:mm'))")
+    if ($Who) { $lines += "From: $Who" }
+    $lines += ''
+    $lines += 'What happened:'
+    $lines += $(if ($What) { $What } else { '(not written yet)' })
+    return ($lines -join "`r`n")
+}
+
+function Show-Report {
+    $w = New-DarkWindow 'DeskOrg | Report a problem' 620 640
+    $w.SizeToContent = 'Height'
+    $w.ResizeMode = 'NoResize'
+    $s = New-Stack
+    $s.Margin = '22'
+    $h = New-Text (T 'rep.menu') 20 $script:C.Teal -Display
+    [void]$s.Children.Add($h)
+    $to = New-Text ("To: " + $script:Contact.Name + "`nWhatsApp +91 80540 09300   ·   E-mail " + $script:Contact.Email) 12 $script:C.Muted -Wrap
+    $to.Margin = '0,6,0,14'
+    [void]$s.Children.Add($to)
+    $l1 = New-Text 'What went wrong? What did you do just before?' 13 $script:C.Text -Bold
+    $l1.Margin = '0,0,0,4'
+    [void]$s.Children.Add($l1)
+    $tx = New-DarkBox -Multi -Height 96
+    [void]$s.Children.Add($tx)
+    $l2 = New-Text 'Your name and phone (optional, so we can reply)' 13 $script:C.Text -Bold
+    $l2.Margin = '0,12,0,4'
+    [void]$s.Children.Add($l2)
+    $nm = New-DarkBox
+    [void]$s.Children.Add($nm)
+    $l3 = New-Text 'This is exactly what will be sent. You press Send in WhatsApp or in your e-mail:' 12 $script:C.Muted -Wrap
+    $l3.Margin = '0,12,0,4'
+    [void]$s.Children.Add($l3)
+    $pv = New-DarkBox -Multi -Height 120 -ReadOnly
+    [void]$s.Children.Add($pv)
+    $note = New-Text 'Only the text above is sent: no files, no file names, nothing from your folders.' 11 $script:C.Muted -Wrap
+    $note.Margin = '0,6,0,16'
+    [void]$s.Children.Add($note)
+
+    $row = New-Object System.Windows.Controls.WrapPanel
+    $bw = New-DialogButton 'Send on WhatsApp' -Primary -Wa
+    $be = New-DialogButton 'Send by e-mail'
+    $bc = New-DialogButton 'Copy'
+    $bx = New-DialogButton 'Close'
+    $bx.IsCancel = $true
+    foreach ($b in @($bw, $be, $bc, $bx)) { $b.Margin = '0,0,8,8'; [void]$row.Children.Add($b) }
+    [void]$s.Children.Add($row)
+    Set-DialogFit $w $s
+
+    $script:Rep = @{ Text = $tx; Name = $nm; Prev = $pv; Copy = $bc; Win = $w }
+    $upd = { $r = $script:Rep; $r.Prev.Text = Get-ReportText $r.Text.Text.Trim() $r.Name.Text.Trim() }
+    $tx.Add_TextChanged($upd); $nm.Add_TextChanged($upd); & $upd
+
+    $bw.Add_Click({
+        $q = [Uri]::EscapeDataString($script:Rep.Prev.Text)
+        $app = $false
+        try { $app = [bool](Get-Item -LiteralPath 'Registry::HKEY_CLASSES_ROOT\whatsapp' -ErrorAction Stop) } catch { }
+        $u = $(if ($app) { "whatsapp://send?phone=$($script:Contact.WhatsApp)&text=$q" } else { "https://wa.me/$($script:Contact.WhatsApp)?text=$q" })
+        if (-not (Open-Link $u 'whatsapp')) { [void](Show-Dialog 'WhatsApp could not be opened. Press Copy and paste the text in WhatsApp to +91 80540 09300.' 'DeskOrg' -Warn) }
+    })
+    $be.Add_Click({
+        $u = 'mailto:' + $script:Contact.Email + '?subject=' + [Uri]::EscapeDataString('Problem in DeskOrg ' + $script:AppVersion) + '&body=' + [Uri]::EscapeDataString($script:Rep.Prev.Text)
+        if (-not (Open-Link $u 'mail')) {
+            try { Set-ClipText $script:Rep.Prev.Text } catch { }
+            [void](Show-Dialog ("No e-mail program is set up on this PC. The report is copied: paste it in an e-mail to " + $script:Contact.Email + '.') 'DeskOrg')
+        }
+    })
+    $bc.Add_Click({ try { Set-ClipText $script:Rep.Prev.Text; $script:Rep.Copy.Content.Children[$script:Rep.Copy.Content.Children.Count - 1].Text = 'Copied' } catch { } })
+    $script:RepButtons = @{ wa = $bw; mail = $be; copy = $bc }
+    Register-DialogShot $w { $script:Rep.Text.Text = 'Sample: the preview list stayed empty after I pressed Preview first.' } {
+        foreach ($p in ([string]$env:DESKORG_PRESS -split ',')) { if ($script:RepButtons[$p]) { $script:RepButtons[$p].RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent))) } }
+    }
+    $tx.Focus() | Out-Null
+    [void]$w.ShowDialog()
+}
+
+# ---------------- CHECK FOR A NEW VERSION (owner rule 10) ----------------
+# Quietly once a day, a minute after start, never while DeskOrg is working. If newer: Download / Later / Skip this version.
+# DeskOrg never installs anything by itself. A failed quiet check says nothing; only a manual check says "Could not check right now".
+
+$script:UpdateStateFile = Join-Path $DataFolder 'update-check.json'
+
+function Get-UpdateState {
+    $st = @{ last = ''; skip = '' }
+    $j = Read-JsonSafe $script:UpdateStateFile
+    if ($j) { $st.last = [string]$j.last; $st.skip = [string]$j.skip }
+    return $st
+}
+
+function Save-UpdateState {
+    param($St)
+    try { [IO.File]::WriteAllText($script:UpdateStateFile, ($St | ConvertTo-Json)) } catch { }
+}
+
+function Read-UpdateInfo {
+    # Turns the version file text into an object, or throws when it is not a usable version file.
+    param([string]$Text)
+    $j = $Text | ConvertFrom-Json
+    $v = [string]$j.version
+    if ($v -notmatch '^\d+(\.\d+){1,3}$') { throw 'not a version file' }
+    $dl = [string]$j.download
+    if (-not $dl) { $dl = [string]$j.url }
+    $notes = @()
+    foreach ($n in @($j.notes)) { if ($n) { $notes += [string]$n } }
+    return [pscustomobject]@{ Version = $v; Date = [string]$j.date; Notes = $notes; Download = $dl }
+}
 
 function Start-UpdateCheck {
+    param([switch]$Manual)
+    $st = Get-UpdateState
+    if (-not $Manual -and $st.last -eq (Get-Date).ToString('yyyy-MM-dd')) { return }   # once a day
+    if ($script:UpdTask) { if ($Manual) { $script:UpdManual = $true }; return }        # one check at a time
+    $script:UpdManual = [bool]$Manual
     try {
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        if ($script:UpdateUrl -notmatch '^https?://') {
+            # Tests: a local version file.
+            $txt = [IO.File]::ReadAllText($script:UpdateUrl)
+            Complete-UpdateCheck $txt $null
+            return
+        }
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         $wc = New-Object System.Net.WebClient
+        $wc.Encoding = [Text.Encoding]::UTF8
         $wc.Headers['User-Agent'] = 'DeskOrg/' + $script:AppVersion
-        $script:UpdateTask = $wc.DownloadStringTaskAsync($script:UpdateUrl)
-        $script:UpdateClient = $wc
-        $script:UpdateTimer = New-Object System.Windows.Threading.DispatcherTimer
-        $script:UpdateTimer.Interval = [TimeSpan]::FromSeconds(1)
-        $script:UpdateTries = 0
-        $script:UpdateTimer.Add_Tick({
-            $script:UpdateTries++
-            if ($script:UpdateTask.IsCompleted -or $script:UpdateTries -gt 20) {
-                $script:UpdateTimer.Stop()
-                try {
-                    if ($script:UpdateTask.IsCompleted -and -not $script:UpdateTask.IsFaulted -and -not $script:UpdateTask.IsCanceled) {
-                        $info = $script:UpdateTask.Result | ConvertFrom-Json
-                        if ([version]$info.version -gt [version]$script:AppVersion) {
-                            $script:UpdateInfo = $info
-                            Add-UpdateBanner
-                        }
-                    }
-                } catch { }
-                try { $script:UpdateClient.Dispose() } catch { }
-            }
+        $script:UpdClient = $wc
+        $script:UpdTask = $wc.DownloadStringTaskAsync($script:UpdateUrl)
+        if ($Manual) { Set-Status 'Checking for a new version...' }
+        $script:UpdPoll = New-Object System.Windows.Threading.DispatcherTimer
+        $script:UpdPoll.Interval = [TimeSpan]::FromMilliseconds(500)
+        $script:UpdTries = 0
+        $script:UpdPoll.Add_Tick({
+            $script:UpdTries++
+            $task = $script:UpdTask
+            if (-not $task.IsCompleted -and $script:UpdTries -lt 40) { return }
+            $script:UpdPoll.Stop()
+            $txt = $null; $err = 'no answer'
+            if ($task.IsCompleted -and -not $task.IsFaulted -and -not $task.IsCanceled) { $txt = $task.Result; $err = $null }
+            elseif ($task.Exception) { $err = $task.Exception.GetBaseException().Message }
+            try { $script:UpdClient.CancelAsync(); $script:UpdClient.Dispose() } catch { }
+            $script:UpdTask = $null
+            Complete-UpdateCheck $txt $err
         })
-        $script:UpdateTimer.Start()
+        $script:UpdPoll.Start()
     }
-    catch { }
+    catch { $script:UpdTask = $null; Complete-UpdateCheck $null $_.Exception.Message }
+}
+
+function Complete-UpdateCheck {
+    param([string]$Text, [string]$Err)
+    $manual = $script:UpdManual
+    $script:UpdManual = $false
+    $info = $null
+    if ($Text -and -not $Err) { try { $info = Read-UpdateInfo $Text } catch { $Err = $_.Exception.Message } }
+    if (-not $info) {
+        if ($manual) { [void](Show-Dialog 'Could not check right now. Check your internet connection and try again later.' 'DeskOrg') }
+        Set-Status 'DeskOrg is ready.'
+        return
+    }
+    $st = Get-UpdateState
+    $st.last = (Get-Date).ToString('yyyy-MM-dd')
+    Save-UpdateState $st
+    $newer = $false
+    try { $newer = ([version]$info.Version -gt [version]$script:AppVersion) } catch { }
+    if (-not $newer) {
+        if ($manual) { [void](Show-Dialog ("You have the newest version ($($script:AppVersion)).") 'DeskOrg') }
+        Set-Status 'DeskOrg is ready.'
+        return
+    }
+    if (-not $manual -and $st.skip -eq $info.Version) { return }   # the user chose "Skip this version"
+    Show-UpdateDialog $info
+}
+
+function Show-UpdateDialog {
+    param($Info)
+    $w = New-DarkWindow 'DeskOrg | New version' 560 420
+    $w.SizeToContent = 'Height'
+    $w.ResizeMode = 'NoResize'
+    $s = New-Stack
+    $s.Margin = '22'
+    [void]$s.Children.Add((New-Text ("Version $($Info.Version) is available") 20 $script:C.Teal -Display -Wrap))
+    $sub = New-Text ("You have version $($script:AppVersion)" + $(if ($Info.Date) { ". New version from $($Info.Date)." } else { '.' })) 12 $script:C.Muted -Wrap
+    $sub.Margin = '0,6,0,12'
+    [void]$s.Children.Add($sub)
+    $notes = New-DarkBox -Multi -Height 150 -ReadOnly
+    $notes.Foreground = $script:C.Text
+    $notes.Text = $(if ($Info.Notes.Count) { ($Info.Notes | ForEach-Object { [string][char]0x2022 + ' ' + $_ }) -join "`r`n" } else { 'No notes.' })
+    [void]$s.Children.Add($notes)
+    $hint = New-Text 'Download opens the download page in your browser. Run the new Setup when you are ready: your rules and history stay.' 11 $script:C.Muted -Wrap
+    $hint.Margin = '0,8,0,16'
+    [void]$s.Children.Add($hint)
+    $row = New-Object System.Windows.Controls.WrapPanel
+    $bd = New-DialogButton 'Download' -Primary
+    $bl = New-DialogButton 'Later'
+    $bs = New-DialogButton 'Skip this version'
+    $bl.IsCancel = $true
+    foreach ($b in @($bd, $bl, $bs)) { $b.Margin = '0,0,8,8'; [void]$row.Children.Add($b) }
+    [void]$s.Children.Add($row)
+    Set-DialogFit $w $s
+    $script:UpdChoice = @{ V = 'later'; Win = $w }
+    $bd.Add_Click({ $script:UpdChoice.V = 'download'; $script:UpdChoice.Win.Close() })
+    $bl.Add_Click({ $script:UpdChoice.V = 'later'; $script:UpdChoice.Win.Close() })
+    $bs.Add_Click({ $script:UpdChoice.V = 'skip'; $script:UpdChoice.Win.Close() })
+    Register-DialogShot $w $null { if ($env:DESKORG_PRESS) { $script:UpdChoice.V = $env:DESKORG_PRESS } }
+    [void]$w.ShowDialog()
+
+    $choice = $script:UpdChoice.V
+    if ($env:DESKORG_DRYRUN) { [IO.File]::AppendAllText($env:DESKORG_DRYRUN, "update $($Info.Version): $choice`r`n") }
+    switch ($choice) {
+        'download' {
+            if ($Info.Download -match '^https://') { [void](Open-Link $Info.Download 'download') }
+            $script:UpdateInfo = $Info
+        }
+        'skip' {
+            $st = Get-UpdateState; $st.skip = $Info.Version; Save-UpdateState $st
+            $script:UpdateInfo = $null
+        }
+        default { $script:UpdateInfo = $Info }   # Later: a small note stays at the top of the pages until DeskOrg closes
+    }
+    if ($script:CurrentPage) { Navigate-To $script:CurrentPage }
+}
+
+function Start-QuietUpdateTimer {
+    $script:UpdTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $ms = 60000
+    if ($env:DESKORG_UPDATEMS) { $ms = [int]$env:DESKORG_UPDATEMS }
+    $script:UpdTimer.Interval = [TimeSpan]::FromMilliseconds($ms)
+    $script:UpdTimer.Add_Tick({
+        if (Test-Busy) { return }   # never while DeskOrg works: try again on the next tick
+        $script:UpdTimer.Interval = [TimeSpan]::FromHours(1)   # stays quiet; the once-a-day rule decides
+        Start-UpdateCheck
+    })
+    if (-not $env:DESKORG_SHOT -or $env:DESKORG_UPDATEMS) { $script:UpdTimer.Start() }
 }
 
 function Add-UpdateBanner {
-    # Shown at the top of the current page when a newer version exists.
+    # After "Later": a calm reminder at the top of the pages.
     if ($null -eq $script:UpdateInfo -or $null -eq $script:PageHost) { return }
     $b = New-Object System.Windows.Controls.Border
     $b.Background = '#10332E'
@@ -1399,32 +1847,295 @@ function Add-UpdateBanner {
     $b.Padding = '14,10'
     $b.Margin = '0,0,12,14'
     $s = New-Stack
-    [void]$s.Children.Add((New-Text ("A new DeskOrg is available: version " + $script:UpdateInfo.version) 12 $script:C.Teal -Bold))
-    if ($script:UpdateInfo.notes) {
-        $n = New-Text ([string]$script:UpdateInfo.notes) 11 $script:C.Muted -Wrap
-        $n.Margin = '0,3,0,0'
-        [void]$s.Children.Add($n)
-    }
-    $btn = New-Object System.Windows.Controls.Button
-    $btn.Content = 'Download the update'
+    [void]$s.Children.Add((New-Text ("DeskOrg $($script:UpdateInfo.Version) is available.") 12 $script:C.Teal -Bold))
+    $btn = New-SmallButton 'Download' { if ($script:UpdateInfo.Download -match '^https://') { [void](Open-Link $script:UpdateInfo.Download 'download') } } -Primary
     $btn.HorizontalAlignment = 'Left'
-    $btn.Padding = '12,6'
     $btn.Margin = '0,8,0,0'
-    $url = [string]$script:UpdateInfo.url
-    $btn.Add_Click({
-        if ($url -like 'https://*') { Start-Process $url }
-    }.GetNewClosure())
     [void]$s.Children.Add($btn)
     $b.Child = $s
     $script:PageHost.Children.Insert(0, $b)
+}
+
+# ---------------- SPONSOR CARDS (owner rule 7: they keep DeskOrg free) ----------------
+# List: https://share.groupchaton.com/promos.json (same list as the Nivesh Sahayak websites). Entries marked own or family
+# are skipped; india = true only on India time; only https links. List and pictures are kept in %LOCALAPPDATA%\DeskOrg\promos
+# (refreshed at most once a day), so the card also shows offline; nothing kept = no card. Nothing is sent about the user.
+# One card, at the bottom of the pages of the main window only; never in dialogs, never while DeskOrg works.
+
+$script:PromoDir = Join-Path $DataFolder 'promos'
+$script:PromoUrl = $(if ($env:DESKORG_PROMOS) { $env:DESKORG_PROMOS } else { 'https://share.groupchaton.com/promos.json' })
+$script:CardList = @()
+$script:CardIdx = -1
+
+function Get-PicName {
+    param([string]$Url)
+    $h = [BitConverter]::ToString((New-Object Security.Cryptography.SHA1Managed).ComputeHash([Text.Encoding]::UTF8.GetBytes($Url))).Replace('-', '').Substring(0, 16)
+    return "pic-$h.png"
+}
+
+function Get-PromoCards {
+    $f = Join-Path $script:PromoDir 'promos.json'
+    if (-not (Test-Path -LiteralPath $f)) { return @() }
+    try { $j = [IO.File]::ReadAllText($f, [Text.Encoding]::UTF8) | ConvertFrom-Json } catch { return @() }
+    $india = ([TimeZoneInfo]::Local.Id -eq 'India Standard Time') -or ($env:DESKORG_INDIA -eq '1')
+    $out = @()
+    foreach ($p in @($j.promos)) {
+        if (-not $p -or $p.own -or $p.family -or -not $p.href -or -not $p.title) { continue }
+        if ($p.india -and -not $india) { continue }
+        if ([string]$p.href -notmatch '^https://') { continue }
+        $pics = @()
+        foreach ($u in @($p.imgs)) { if ($u) { $pf = Join-Path $script:PromoDir (Get-PicName ([string]$u)); if (Test-Path -LiteralPath $pf) { $pics += $pf } } }
+        $out += [pscustomobject]@{ Title = [string]$p.title; Line = [string]$p.line; Cta = [string]$p.cta; Small = [string]$p.small; Href = [string]$p.href; Pics = $pics }
+    }
+    return $out
+}
+
+function Start-PromoRefresh {
+    # Background download of the list and its pictures (once a day). Pictures (WebP/JPG) become PNG with Windows' own codecs.
+    try { New-Item -ItemType Directory -Force -Path $script:PromoDir | Out-Null } catch { return }
+    $stamp = Join-Path $script:PromoDir 'promos.json'
+    if ((Test-Path -LiteralPath $stamp) -and ((Get-Date) - (Get-Item -LiteralPath $stamp).LastWriteTime).TotalHours -lt 20 -and -not $env:DESKORG_PROMOS) { return }
+    $ps = [PowerShell]::Create()
+    [void]$ps.AddScript({
+        param($url, $dir, $ver)
+        try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
+        Add-Type -AssemblyName PresentationCore, WindowsBase
+        $wc = New-Object Net.WebClient
+        $wc.Encoding = [Text.Encoding]::UTF8
+        $wc.Headers['User-Agent'] = 'DeskOrg/' + $ver
+        if ($url -match '^https?://') { $txt = $wc.DownloadString($url) } else { $txt = [IO.File]::ReadAllText($url) }
+        $j = $txt | ConvertFrom-Json
+        if (-not $j.promos) { return 'bad list' }
+        [IO.File]::WriteAllText((Join-Path $dir 'promos.json'), $txt, (New-Object Text.UTF8Encoding $false))
+        foreach ($p in @($j.promos)) {
+            if ($p.own -or $p.family) { continue }
+            foreach ($u in @($p.imgs)) {
+                if (-not $u -or $u -notmatch '^https://') { continue }
+                $h = [BitConverter]::ToString((New-Object Security.Cryptography.SHA1Managed).ComputeHash([Text.Encoding]::UTF8.GetBytes($u))).Replace('-', '').Substring(0, 16)
+                $out = Join-Path $dir "pic-$h.png"
+                if (Test-Path $out) { continue }
+                try {
+                    $bytes = $wc.DownloadData($u)
+                    if ($bytes.Length -gt 3MB) { continue }
+                    $ms = New-Object IO.MemoryStream(, $bytes)
+                    $dec = [Windows.Media.Imaging.BitmapDecoder]::Create($ms, 'None', 'OnLoad')
+                    $fr = $dec.Frames[0]
+                    $k = [Math]::Min(1.0, 360.0 / [Math]::Max(1, $fr.PixelWidth))
+                    $sc = New-Object Windows.Media.Imaging.TransformedBitmap($fr, (New-Object Windows.Media.ScaleTransform($k, $k)))
+                    $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder
+                    $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($sc))
+                    $fs = [IO.File]::Create($out + '.part'); $enc.Save($fs); $fs.Close()
+                    Move-Item -LiteralPath ($out + '.part') -Destination $out -Force
+                } catch { }
+            }
+        }
+        return 'ok'
+    }).AddArgument($script:PromoUrl).AddArgument($script:PromoDir).AddArgument($script:AppVersion)
+    $script:PromoJob = @{ PS = $ps; H = $ps.BeginInvoke() }
+    $script:PromoPoll = New-Object System.Windows.Threading.DispatcherTimer
+    $script:PromoPoll.Interval = [TimeSpan]::FromSeconds(1)
+    $script:PromoTicks = 0
+    $script:PromoPoll.Add_Tick({
+        $script:PromoTicks++
+        if (-not $script:PromoJob.H.IsCompleted -and $script:PromoTicks -lt 120) { return }
+        $script:PromoPoll.Stop()
+        try { $script:PromoJob.PS.Dispose() } catch { }
+        $had = $script:CardList.Count
+        $script:CardList = @(Get-PromoCards | Sort-Object { Get-Random })
+        if (-not $had -and $script:CardList.Count -and $script:CurrentPage) { Add-SponsorCard }   # first list arrived: show it now
+    })
+    $script:PromoPoll.Start()
+}
+
+function Show-CardItem {
+    $u = $script:CardUi
+    if (-not $u -or -not $script:CardList.Count) { return }
+    $script:CardIdx = ($script:CardIdx + 1) % $script:CardList.Count
+    $it = $script:CardList[$script:CardIdx]
+    $u.Pic.Source = $null
+    if ($it.Pics.Count) {
+        try {
+            $pf = $it.Pics[(Get-Random -Maximum $it.Pics.Count)]
+            $bi = New-Object System.Windows.Media.Imaging.BitmapImage
+            $bi.BeginInit(); $bi.StreamSource = New-Object IO.MemoryStream(, [IO.File]::ReadAllBytes($pf)); $bi.CacheOption = 'OnLoad'; $bi.EndInit(); $bi.Freeze()
+            $u.Pic.Source = $bi
+        } catch { }
+    }
+    $u.PicBox.Visibility = $(if ($u.Pic.Source) { 'Visible' } else { 'Collapsed' })
+    $u.Title.Text = $it.Title
+    $u.Line.Text = $it.Line + $(if ($it.Small) { '  (' + $it.Small + ')' } else { '' })
+    $u.Cta.Text = $(if ($it.Cta) { $it.Cta } else { 'Open' }) + '  ' + [string][char]0x203A
+    $u.Href = $it.Href
+    $script:CardShownAt = Get-Date
+}
+
+function New-SponsorCard {
+    $b = New-Object System.Windows.Controls.Border
+    $b.Background = $script:C.Panel
+    $b.BorderBrush = $script:C.Border
+    $b.BorderThickness = '1'
+    $b.CornerRadius = '12'
+    $b.Padding = '10'
+    $b.Margin = '0,4,12,14'
+    $b.Cursor = [System.Windows.Input.Cursors]::Hand
+    $g = New-Object System.Windows.Controls.Grid
+    foreach ($wdt in @('Auto', '*')) { $cd = New-Object System.Windows.Controls.ColumnDefinition; $cd.Width = $wdt; [void]$g.ColumnDefinitions.Add($cd) }
+
+    $picBox = New-Object System.Windows.Controls.Border
+    $picBox.Width = 120; $picBox.Height = 64; $picBox.CornerRadius = '8'; $picBox.Margin = '0,0,12,0'; $picBox.ClipToBounds = $true
+    $picBox.Background = $script:C.Panel2; $picBox.VerticalAlignment = 'Top'
+    $pic = New-Object System.Windows.Controls.Image
+    $pic.Stretch = 'Uniform'
+    [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($pic, 'HighQuality')
+    $picBox.Child = $pic
+    [System.Windows.Controls.Grid]::SetColumn($picBox, 0)
+    [void]$g.Children.Add($picBox)
+
+    $txt = New-Stack
+    [System.Windows.Controls.Grid]::SetColumn($txt, 1)
+    $top = New-Object System.Windows.Controls.DockPanel
+    $tag = New-Text (T 'card.tag') 9 $script:C.Muted -Bold
+    $tag.Margin = '8,1,0,0'
+    [System.Windows.Controls.DockPanel]::SetDock($tag, 'Right')
+    [void]$top.Children.Add($tag)
+    $title = New-Text '' 13 $script:C.Text -Bold
+    $title.TextTrimming = 'CharacterEllipsis'
+    [void]$top.Children.Add($title)
+    [void]$txt.Children.Add($top)
+    $line = New-Text '' 11 $script:C.Muted
+    $line.TextTrimming = 'CharacterEllipsis'; $line.Margin = '0,3,0,0'
+    [void]$txt.Children.Add($line)
+    $bottom = New-Object System.Windows.Controls.DockPanel
+    $bottom.Margin = '0,5,0,0'
+    $promo = New-Object System.Windows.Controls.TextBlock
+    $promo.FontSize = 10
+    $promo.Foreground = $script:C.Muted
+    $promo.Margin = '10,0,0,0'
+    [void]$promo.Inlines.Add((New-Object System.Windows.Documents.Run('Want your business on this card? ')))
+    $lk = New-Object System.Windows.Documents.Hyperlink
+    [void]$lk.Inlines.Add((New-Object System.Windows.Documents.Run('Promote it here')))
+    $lk.Foreground = $script:C.Teal
+    $lk.Add_Click({ [void](Open-Link 'https://promo.niveshsahayak.in/' 'promote'); $script:PromoClick = $true })
+    [void]$promo.Inlines.Add($lk)
+    [System.Windows.Controls.DockPanel]::SetDock($promo, 'Right')
+    [void]$bottom.Children.Add($promo)
+    $cta = New-Text '' 11 $script:C.Teal -Bold
+    $cta.TextTrimming = 'CharacterEllipsis'
+    [void]$bottom.Children.Add($cta)
+    [void]$txt.Children.Add($bottom)
+    [void]$g.Children.Add($txt)
+    $b.Child = $g
+
+    $b.Add_MouseLeftButtonUp({
+        if ($script:PromoClick) { $script:PromoClick = $false; return }
+        if ($script:CardUi.Href -match '^https://') { [void](Open-Link $script:CardUi.Href 'card') }
+    })
+    $m = New-Object System.Windows.Controls.ContextMenu
+    $mi1 = New-Object System.Windows.Controls.MenuItem; $mi1.Header = T 'card.hide'
+    $mi1.Add_Click({ Set-SponsorHidden $true })
+    $mi2 = New-Object System.Windows.Controls.MenuItem; $mi2.Header = T 'about.sponsor'
+    $mi2.Add_Click({ [void](Open-Link 'https://sponsor.niveshsahayak.in/' 'sponsor') })
+    [void]$m.Items.Add($mi1); [void]$m.Items.Add($mi2)
+    $b.ContextMenu = $m
+    $b.ToolTip = 'Sponsored. Right-click to hide sponsor cards.'
+
+    $script:CardUi = @{ Pic = $pic; PicBox = $picBox; Title = $title; Line = $line; Cta = $cta; Href = '' }
+    $script:CardBorder = $b
+
+    $rt = New-Object System.Windows.Threading.DispatcherTimer
+    $rt.Interval = [TimeSpan]::FromMilliseconds($(if ($env:DESKORG_CARDMS) { [int]$env:DESKORG_CARDMS } else { 300000 }))
+    $rt.Add_Tick({
+        if (-not (Test-Busy) -and $script:CardBorder.IsVisible -and $script:Window.IsActive) { Show-CardItem }
+    })
+    $rt.Start()
+    $script:CardTimer = $rt
+    Show-CardItem
+}
+
+function Add-SponsorCard {
+    # Called after every page is drawn: the card goes at the very bottom of the page, below the work.
+    if ($script:Settings.HideSponsor -or -not $script:CardList.Count -or $null -eq $script:PageHost) { return }
+    if ($env:DESKORG_SHOT -and -not $env:DESKORG_PROMOS) { return }   # guide pictures: no live adverts in them
+    if (-not $script:CardBorder) { New-SponsorCard }
+    $parent = $script:CardBorder.Parent
+    if ($parent) { [void]$parent.Children.Remove($script:CardBorder) }
+    $script:CardBorder.Visibility = $(if (Test-Busy) { 'Collapsed' } else { 'Visible' })
+    [void]$script:PageHost.Children.Add($script:CardBorder)
+}
+
+function Set-SponsorHidden {
+    param([bool]$Hide)
+    Update-Setting 'HideSponsor' $Hide
+    if ($Hide -and $script:CardBorder) {
+        $parent = $script:CardBorder.Parent
+        if ($parent) { [void]$parent.Children.Remove($script:CardBorder) }
+    }
+    if ($script:CurrentPage) { Navigate-To $script:CurrentPage }
+}
+
+# ---------------- ABOUT (Settings page) ----------------
+
+function Add-AboutCard {
+    param($Root)
+    $card = New-Card (T 'about.title') ("Version $($script:AppVersion)   ·   Designed & Developed by: Nivesh Sahayak   ·   niveshsahayak.in") $script:C.Teal
+    Add-Action $card (T 'upd.menu') (T 'upd.menu.d') { Start-UpdateCheck -Manual } $script:C.Teal
+    $rb = New-ActionButton -Title (T 'rep.menu') -Description (T 'rep.menu.d') -Action { Show-Report }
+    $img = New-WaImage 20
+    if ($img) {
+        $old = $rb.Content; $rb.Content = $null
+        $row = New-Object System.Windows.Controls.DockPanel
+        [System.Windows.Controls.DockPanel]::SetDock($img, 'Left')
+        $img.VerticalAlignment = 'Top'; $img.Margin = '0,1,10,0'
+        [void]$row.Children.Add($img); [void]$row.Children.Add($old)
+        $rb.Content = $row
+    }
+    [void]$card.Body.Children.Add($rb)
+    Add-Action $card (T 'hist.whatsnew') "See what changed in each version." { Show-WhatsNew } $script:C.Teal
+    Add-Action $card (T 'about.sponsor') (T 'about.sponsor.d') { [void](Open-Link 'https://sponsor.niveshsahayak.in/' 'sponsor') } $script:C.Teal
+    $cb = New-Object System.Windows.Controls.CheckBox
+    $cb.Content = T 'about.cards'
+    $cb.Foreground = $script:C.Text
+    $cb.Margin = '2,6,0,4'
+    $cb.IsChecked = -not [bool]$script:Settings.HideSponsor
+    $cb.Add_Click({ Set-SponsorHidden (-not [bool]$this.IsChecked) })
+    [void]$card.Body.Children.Add($cb)
+    $pv = New-Text (T 'priv.text') 11 $script:C.Muted -Wrap
+    $pv.Margin = '2,8,0,0'
+    [void]$card.Body.Children.Add($pv)
+    [void]$Root.Children.Add($card.Border)
+}
+
+# ---------------- TEST HOOKS ----------------
+
+function Invoke-TestHooks {
+    if ($env:DESKORG_PAGE) { Navigate-To $env:DESKORG_PAGE }
+    switch ($env:DESKORG_OPEN) {
+        'report' { Show-Report }
+        'news' { Show-WhatsNew }
+        'update' { Start-UpdateCheck -Manual }
+        'quiet' { Start-UpdateCheck }
+    }
+    if ($env:DESKORG_SCROLL -and $script:PageScroll) { $script:Window.UpdateLayout(); $script:PageScroll.ScrollToEnd() }
+    if ($env:DESKORG_SHOT) {
+        $t = New-Object System.Windows.Threading.DispatcherTimer
+        $t.Interval = [TimeSpan]::FromMilliseconds($(if ($env:DESKORG_SHOTWAIT) { [int]$env:DESKORG_SHOTWAIT } else { 2500 }))
+        $t.Add_Tick({
+            $this.Stop()
+            Save-VisualPicture $script:Window $env:DESKORG_SHOT
+            $script:RealExit = $true
+            $script:Window.Close()
+        })
+        $t.Start()
+    }
+    elseif ($env:DESKORG_OPEN) { $script:RealExit = $true; $script:Window.Close() }
 }
 
 
 # SIG # Begin signature block
 # MIIeUQYJKoZIhvcNAQcCoIIeQjCCHj4CAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCAxiGFb37rFIVis
-# D2tmbiegA9CAz38hDq6jUayVRxopjqCCF9QwggSWMIIC/qADAgECAhBnkhO6lC+U
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCC4MZ8ItY/4kFBE
+# /npg6xVd4cN0ZRTJato1uj1+FHJTR6CCF9QwggSWMIIC/qADAgECAhBnkhO6lC+U
 # i0pJgo+wUQOKMA0GCSqGSIb3DQEBCwUAMGMxCzAJBgNVBAYTAklOMQ8wDQYDVQQI
 # DAZQdW5qYWIxETAPBgNVBAcMCEx1ZGhpYW5hMRcwFQYDVQQKDA5OaXZlc2ggU2Fo
 # YXlhazEXMBUGA1UEAwwOTml2ZXNoIFNhaGF5YWswHhcNMjYxMTIyMTUwNDA3WhcN
@@ -1556,31 +2267,31 @@ function Add-UpdateBanner {
 # MBUGA1UECgwOTml2ZXNoIFNhaGF5YWsxFzAVBgNVBAMMDk5pdmVzaCBTYWhheWFr
 # AhBnkhO6lC+Ui0pJgo+wUQOKMA0GCWCGSAFlAwQCAQUAoIGEMBgGCisGAQQBgjcC
 # AQwxCjAIoAKAAKECgAAwGQYJKoZIhvcNAQkDMQwGCisGAQQBgjcCAQQwHAYKKwYB
-# BAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEIMq5pU64OT9N
-# otubWKRLy14lXfny71OAia7LK8kAzKELMA0GCSqGSIb3DQEBAQUABIIBgFjZFIlp
-# h2oaKP87d+l2DNVhKd8rZR1Kd6iUWpeomGyees6sghdpC47GTSQVW+lSrg+uOp1L
-# 8Lktpk9NtUshUKPMSj1ZkuA/AfPFHfsbIXLtVRFruwEOivZ20m0lnTyUJES4hLWY
-# QPlHceEJZSQXEst8IqcRVlYBWWxpX4pCJ1TXS5TzWnnhj8885MATKupvhk5hDdP/
-# IrX+DLJuhU5ZH/OkU7/S+8ykgG4/lv442Z9rfBNgaRKgtUz7VljapYCnCwZhZwcr
-# s2rcFSngzp3zUF4d5F427Z4YDVJOaetBZlJpmCDRztPKLACnC8XOyfq0WOB1H7GC
-# sfmZOvOMrf0ZpmCPXN8azgHbhzMpOOttO+hsTcV9qgM9GA69Oayt92NMvCrBV8di
-# KUIk7tRNuz2AytJrV70JC6bPp2fWQ0Llvp/6SxY/gJLx3hX5CIkJlAyYZoeT7DBK
-# nvzseqN7MC2LYR/gB+ZBdrOWqpS6SfsBKca8q18OoAO6QtwYQHtfn7ZfMKGCAyYw
+# BAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEIBHqH7RrKaAZ
+# IUByaA28hJqhTrFtonxo+UG1/sr3KWTCMA0GCSqGSIb3DQEBAQUABIIBgI8K5B9l
+# K2njJH31Z8DGXKL1Cl7gFUUaXGyci3XK6dhKR5/FyLETLY9JpFSwI6/RMsh4qFwX
+# lOJGyqooa0pae3y8nrCp2zBlq7UebnzQhr5F9wWFPqKpX+Re8UI6FgopSWdl9+gB
+# dg5wY4PDhkbjhA0ybmXsOrWtoS1DkaAH8kVkKIyX9efPHQtihjRDK/C0j5SGw149
+# OyPq86GnXhl3MBop11T/3UTRP89vYE4NaAXQeqtlsoeCi08MKiOyGv5ZPi2aHSpd
+# ebtLgYXtn/lQMDn+GCuIspwWC3sXBemVpQTVl9KzHHRza7GGy3DAsrMf24PRNQRZ
+# Vf5k25ths0kSqFyNTKPaCr4fG3CTDBAAw19U83nE0bXzKLFa+Ncub+pebamHXZo8
+# /zXmSAggm3f1LLkjjrTcN6u4rXZKvegKCv1HtBtZt8OQjpsjbDtQTZNCxw7LgPA5
+# FNf7vGUiQgOfrjnC06rVcipmfLBfynKmfc8iEZTqYocNdS37WCP78KvQ9KGCAyYw
 # ggMiBgkqhkiG9w0BCQYxggMTMIIDDwIBATB9MGkxCzAJBgNVBAYTAlVTMRcwFQYD
 # VQQKEw5EaWdpQ2VydCwgSW5jLjFBMD8GA1UEAxM4RGlnaUNlcnQgVHJ1c3RlZCBH
 # NCBUaW1lU3RhbXBpbmcgUlNBNDA5NiBTSEEyNTYgMjAyNSBDQTECEAhP3DNPfkVO
 # 28MPj/mSGDUwDQYJYIZIAWUDBAIBBQCgaTAYBgkqhkiG9w0BCQMxCwYJKoZIhvcN
-# AQcBMBwGCSqGSIb3DQEJBTEPFw0yNjEyMDgxNTQ0NDVaMC8GCSqGSIb3DQEJBDEi
-# BCCOPzOQDeEdd/smY+noga6sG6P2Tc9n8oFOeF8aeziltDANBgkqhkiG9w0BAQEF
-# AASCAgBRhq3JTVtHrJw5DRp16c8X4UgLaMSc5/sY56JbHa/8/ADBXqnu/MIJJ88r
-# WxKmIUtLD2DZtT4jgHe9wXjreq8XoqVp4YhkjRfak1bSayY7EBqQkeOB1P0wdOL6
-# OmXtrsUWZGIxA/IuTWfy6RpE/bptU0nP93BtTXcMheOW/qXEXWIpm09hmiKz8JsM
-# wrJosAGPHmM6VEDUKF4pO7YydhPeNSarVHYYqHcyH4NOACw3GV+o/qqqg0Dgj6iS
-# xQ6ncLLbE9/7rTGNRQ7Go2KvgI9dy0nn7X5aCEkptm5Zzk4SoW3CvWP1yV6iH6Pd
-# 5+50JjqJiGrA19/bftMw8Gg3s1DOEVHcPvy3ANA8KX6QZ3UP+eO22WrgPEw+MRku
-# 4lCwT46o+OXXAp9ty5h1jU2rBkGOReF1zUJLtZcaoZ1stCyQkNpypRghzuJD70iq
-# laW3Gg9rwoKBAuINaoZ2UNMUpm43xSFAfuZfgwF7Rg0C3HaQ18P/xHFiRxl0r1x2
-# N0Rq36Wi422PqT28jQGD9Yl+AJfpUCM/8+723LOCWE/5qP4gHFZO0N8596OS89PA
-# ApRhJFkvD4eNnKv/pUuPvHo+O521NdE1wpZoEKDS+EJZm8bbF76SWBr/f+6O6sN2
-# 5VO5uGv35xzkf3HixFWKHU4nlcBv3BPHEa2ETd3yZ67c4+Eq1Q==
+# AQcBMBwGCSqGSIb3DQEJBTEPFw0yNjEyMjMwNzU0MzBaMC8GCSqGSIb3DQEJBDEi
+# BCAbiVHLS7q9KJvfMvnPXclrr1BzA7SgZVvk0faJyTUJVzANBgkqhkiG9w0BAQEF
+# AASCAgBXIt1kCHC3DtZ3CSzeg0FrfQ58SuJqNIK/dqxiPPgD11OJ99g55NjSxRVc
+# 6Teco8TQysOCyqrWDzYGak3qRCt3ES9KZs0oCcxpinI1CQUOyeG6csfXlofXckyy
+# N5dIoYZ+Kq8+kFF22xlwxPttMJalTf7um0T0SMXz45JnxfzbA3z2uPKrdOs6uk0O
+# V6FjCMRjcMEqHSvfiajigQua5DQgj9+cKCKacnucfzJ+rgdYRa3kH79G1u88I7ro
+# XtGZUUcOlov0GGF8EeuCcR980Aq0MopDxjhEO/EbrVvfykxySuA/M/ZgYi9ynlN9
+# QNR7S4bcewWS/ThCQmC4D6vgjCPoOXc2ifn6lT6bZN7LNO2D24kYqDvOy7np0qkj
+# GC+dNFbaLlg7VRxzFLGm+VXolEqh9jVfvfjWOs9DH4BO0cqcGfllirz3zSFo2QqL
+# NR1GAYFmPyVYYFDv+gbnEuktJ5bbp4+8Dqtf6EvkuonkxRPx2ZLb5ydBoTa7WpfP
+# d+RbwFMtmlkqd5UWCCCh6ZGrPPzOzcvQ7bxsRxeahKI0beUSuWhn/4Q69+RhfPn8
+# P38VEU6TmXPNmiSNzKTnL0YwJE4XAJpnqSYb4iyC4lC838CjAqkDZihVlvSgU+Vp
+# BZn8ms017nTH3+hzPoOQbWicqZuY6Dfvd4Trx7eTkhceTwo+RA==
 # SIG # End signature block

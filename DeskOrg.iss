@@ -4,7 +4,7 @@
 ; registers an uninstaller. Designed & Developed by: Nivesh Sahayak | https://www.niveshsahayak.in
 
 #define AppName       "DeskOrg"
-#define AppVersion    "1.2.0"
+#define AppVersion    "1.3.0"
 #define AppPublisher  "Nivesh Sahayak"
 #define AppURL        "https://www.niveshsahayak.in/"
 #define SrcDir        "C:\Users\Mayank-Rai\OneDrive\Mayank-Rai\MKR-Personal\ClaudeAi\DeskOrg"
@@ -19,8 +19,23 @@ AppCopyright=Designed & Developed by: Nivesh Sahayak
 AppSupportURL={#AppURL}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
+; One-click install (owner rule 1): no Welcome, folder, Start-menu or task pages;
+; the Setup opens on "Ready to Install", one press of Install. Admin per-machine install is kept
+; (DeskOrg goes to Program Files and trusts its certificate for all users), so Windows shows its UAC box.
+DisableWelcomePage=yes
+DisableDirPage=yes
 DisableProgramGroupPage=yes
+DisableReadyPage=no
+DisableFinishedPage=no
 PrivilegesRequired=admin
+WizardImageFile={#SrcDir}\brand\wiz-big.bmp,{#SrcDir}\brand\wiz-big2.bmp
+WizardSmallImageFile={#SrcDir}\brand\wiz-small.bmp,{#SrcDir}\brand\wiz-small2.bmp
+VersionInfoVersion={#AppVersion}.0
+VersionInfoCompany=Nivesh Sahayak
+VersionInfoCopyright=Designed & Developed by: Nivesh Sahayak
+VersionInfoDescription=DeskOrg Setup
+VersionInfoProductName=DeskOrg
+VersionInfoProductVersion={#AppVersion}
 OutputDir={#SrcDir}\Installer
 OutputBaseFilename=DeskOrgSetup
 SetupIconFile={#SrcDir}\DeskOrg.ico
@@ -30,9 +45,6 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 ArchitecturesInstallIn64BitMode=x64compatible
-
-[Tasks]
-Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts:"
 
 [Files]
 ; Program launcher + scripts
@@ -50,6 +62,7 @@ Source: "{#SrcDir}\DeskOrg.bat";                DestDir: "{app}"; Flags: ignorev
 Source: "{#SrcDir}\DeskOrgRules.json";          DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SrcDir}\DeskOrgLogo.png";            DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SrcDir}\DeskOrg.ico";                DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SrcDir}\wa-green.png";               DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SrcDir}\Unbounded.ttf";              DestDir: "{app}"; Flags: ignoreversion
 ; Onboarding guide (opens after a successful install) + setup-help page
 Source: "{#SrcDir}\DeskOrg-Guide.html";         DestDir: "{app}"; Flags: ignoreversion
@@ -64,7 +77,7 @@ Name: "{group}\{#AppName}";           Filename: "{app}\DeskOrgStart.bat"; IconFi
 Name: "{group}\DeskOrg Guide";        Filename: "{app}\DeskOrg-Guide.html";      IconFilename: "{app}\DeskOrg.ico"
 Name: "{group}\Setup Help";           Filename: "{app}\DeskOrg-Setup-Help.html"; IconFilename: "{app}\DeskOrg.ico"
 Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#AppName}";     Filename: "{app}\DeskOrgStart.bat"; IconFilename: "{app}\DeskOrg.ico"; WorkingDir: "{app}"; Flags: runminimized; Tasks: desktopicon
+Name: "{autodesktop}\{#AppName}";     Filename: "{app}\DeskOrgStart.bat"; IconFilename: "{app}\DeskOrg.ico"; WorkingDir: "{app}"; Flags: runminimized
 
 [InstallDelete]
 ; Remove the old launcher exe left by earlier versions.
@@ -75,9 +88,9 @@ Type: files; Name: "{app}\DeskOrg.exe"
 Filename: "powershell.exe"; \
   Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Import-Certificate -FilePath '{app}\DeskOrg-CodeSigning.cer' -CertStoreLocation Cert:\LocalMachine\Root | Out-Null; Import-Certificate -FilePath '{app}\DeskOrg-CodeSigning.cer' -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null"""; \
   StatusMsg: "Trusting the DeskOrg certificate..."; Flags: runhidden waituntilterminated
-; After a successful install, open the guide (checked by default) and offer to launch.
-Filename: "{app}\DeskOrg-Guide.html"; Description: "Open the DeskOrg guide (what it is & how to use it)"; Flags: shellexec postinstall skipifsilent
-Filename: "{app}\DeskOrgStart.bat"; Description: "Launch {#AppName} now"; Flags: nowait postinstall skipifsilent shellexec runminimized
+; After a successful install: Open DeskOrg now (ticked) and the guide (not ticked).
+Filename: "{app}\DeskOrgStart.bat"; Description: "Open {#AppName} now"; Flags: nowait postinstall skipifsilent shellexec runminimized
+Filename: "{app}\DeskOrg-Guide.html"; Description: "Open the DeskOrg guide (what it is & how to use it)"; Flags: shellexec postinstall skipifsilent unchecked
 
 [UninstallRun]
 ; Stop the background watcher and remove its startup task first.

@@ -226,12 +226,14 @@ function New-ActionButton {
     $b.BorderThickness = '1'
     $b.Cursor = [System.Windows.Input.Cursors]::Hand
     # Smooth-looking hover effect without hiding text
+# Code inside .GetNewClosure() cannot see $script: variables: copy the colours first.
+$hoverC = $script:C
 $b.Add_MouseEnter({
     if ($Primary) {
         $this.Background = '#18504A'
     } else {
         $this.Background = '#15463E'
-        $this.BorderBrush = $script:C.Teal
+        $this.BorderBrush = $hoverC.Teal
     }
 }.GetNewClosure())
 
@@ -240,8 +242,8 @@ $b.Add_MouseLeave({
         $this.Background = '#123A35'
     }
     else {
-        $this.Background = $script:C.Panel2
-        $this.BorderBrush = $script:C.Border
+        $this.Background = $hoverC.Panel2
+        $this.BorderBrush = $hoverC.Border
     }
 }.GetNewClosure())
     $b.HorizontalAlignment = 'Stretch'
@@ -369,7 +371,7 @@ function Open-FileSafely {
     }
 
     try {
-        Start-Process -FilePath $Path -ErrorAction Stop
+        Start-Outside $Path
         Set-Status "Opened $Description."
     }
     catch {
@@ -419,6 +421,12 @@ function Invoke-Automation {
         return
     }
 
+    if ($env:DESKORG_DRYRUN) {
+        # Tests never install, change or remove the real scheduled task.
+        [IO.File]::AppendAllText($env:DESKORG_DRYRUN, "automation $Action`r`n")
+        Set-Status "Automation command started: $Action"
+        return
+    }
     try {
         # Run the automation command and keep its console open.
 $command = '& "' + $AutomationFile + '" ' + $Action +
@@ -529,6 +537,7 @@ function Navigate-To {
     }
 
     Add-UpdateBanner
+    Add-SponsorCard
 }
 
 # ---------------- PAGE LAYOUT HELPERS ----------------
@@ -785,7 +794,7 @@ function Build-OrganizePage {
                 if (-not (Test-Path -LiteralPath $desktop -PathType Container)) {
                     throw "Desktop folder not found: $desktop"
                 }
-                Start-Process -FilePath 'explorer.exe' -ArgumentList "`"$desktop`""
+                Start-Outside 'explorer.exe' "`"$desktop`""
                 Set-Status 'Opened Desktop folder.'
             }
             catch {
@@ -799,7 +808,7 @@ function Build-OrganizePage {
         'Browse the launcher, scripts, logo, and rules.' `
         {
             try {
-                Start-Process -FilePath 'explorer.exe' -ArgumentList "`"$AppFolder`""
+                Start-Outside 'explorer.exe' "`"$AppFolder`""
                 Set-Status 'Opened DeskOrg application folder.'
             }
             catch {
@@ -885,7 +894,7 @@ function Build-SettingsPage {
                 return
             }
 
-            Start-Process -FilePath 'notepad.exe' -ArgumentList "`"$RulesFile`""
+            Start-Outside 'notepad.exe' "`"$RulesFile`""
             Set-Status 'Opened saved rules.'
         } `
         $script:C.Amber
@@ -894,7 +903,7 @@ function Build-SettingsPage {
         'Open application folder' `
         'View the DeskOrg scripts and configuration files.' `
         {
-            Start-Process -FilePath 'explorer.exe' -ArgumentList "`"$AppFolder`""
+            Start-Outside 'explorer.exe' "`"$AppFolder`""
         } `
         $script:C.Amber
 
@@ -916,8 +925,9 @@ function Build-SettingsPage {
 
     Add-PageCard $root $card
     Add-LanguageAndLookCards $root
+    Add-AboutCard $root
 
-    $keys = New-Card 'Keyboard shortcuts' "F1 help   -   Ctrl+P preview   -   Ctrl+O organize now   -   Ctrl+Z undo last   -   Ctrl+D duplicates   -   Ctrl+1 to Ctrl+5 switch pages" $script:C.Muted
+    $keys = New-Card 'Keyboard shortcuts' "F1 help   -   Shift+F1 report a problem   -   Ctrl+P preview   -   Ctrl+O organize now   -   Ctrl+Z undo last   -   Ctrl+D duplicates   -   Ctrl+1 to Ctrl+5 switch pages" $script:C.Muted
     [void]$root.Children.Add($keys.Border)
     [void]$script:PageHost.Children.Add($root)
 }
@@ -934,6 +944,12 @@ function Build-ActivityPage {
         (T 'hist.whatsnew') `
         "See what is new in DeskOrg $($script:AppVersion) and earlier versions." `
         { Show-WhatsNew } `
+        $script:C.Blue
+
+    Add-Action $card `
+        (T 'rep.menu') `
+        (T 'rep.menu.d') `
+        { Show-Report } `
         $script:C.Blue
 
     Add-Action $card `
@@ -979,9 +995,10 @@ $script:Window = $Window
 $Window.Title = 'DeskOrg | Control Center'
 $Window.Width = 1120
 $Window.Height = 790
-$Window.MinWidth = 850
-$Window.MinHeight = 650
+$Window.MinWidth = 820
+$Window.MinHeight = 560
 $Window.WindowStartupLocation = 'CenterScreen'
+if ($env:DESKORG_SHOT -or $env:DESKORG_DIALOGSHOT -or $env:DESKORG_CLICKTEST) { $Window.WindowStartupLocation = 'Manual'; $Window.Left = -32000; $Window.Top = -32000; $Window.ShowActivated = $false }
 $Window.Background = $script:C.Background
 $Window.Foreground = $script:C.Text
 # Body/labels use Cambria; headings opt into Unbounded via New-Text -Display.
@@ -1012,7 +1029,11 @@ $sidebar.Margin = '0'
 
 $sideRoot = New-Stack
 $sideRoot.Margin = '17,20,17,18'
-[void]$sidebar.Children.Add($sideRoot)
+$sideScroll = New-Object System.Windows.Controls.ScrollViewer
+$sideScroll.VerticalScrollBarVisibility = 'Auto'
+$sideScroll.HorizontalScrollBarVisibility = 'Disabled'
+$sideScroll.Content = $sideRoot
+[void]$sidebar.Children.Add($sideScroll)
 
 
 $brandStack = New-Stack
@@ -1058,8 +1079,13 @@ $brandText.VerticalAlignment = 'Center'
     (New-Text 'DESKTOP WORKSPACE' 8 $script:C.Muted -Bold)
 )
 
+# Shrink the name and logo together when the sidebar is narrow (big Windows text sizes).
 [void]$brandStack.Children.Add($brandText)
-[void]$sideRoot.Children.Add($brandStack)
+$brandFit = New-Object System.Windows.Controls.Viewbox
+$brandFit.StretchDirection = 'DownOnly'
+$brandFit.HorizontalAlignment = 'Left'
+$brandFit.Child = $brandStack
+[void]$sideRoot.Children.Add($brandFit)
 
 
 $navLabel = New-Text 'WORKSPACE' 9 '#71839D' -Bold
@@ -1160,7 +1186,7 @@ $siteLink.ToolTip = 'Open the Nivesh Sahayak website'
 
 $siteLink.Add_RequestNavigate({
     param($sender, $e)
-    Start-Process -FilePath $e.Uri.AbsoluteUri
+    Start-Outside $e.Uri.AbsoluteUri
     $e.Handled = $true
 })
 
@@ -1169,6 +1195,23 @@ $siteLink.Add_RequestNavigate({
 
 $phoneText = New-Text 'Contact: 8054009300' 10 $script:C.Muted
 [void]$creditPanel.Children.Add($phoneText)
+
+$repLine = New-Object System.Windows.Controls.StackPanel
+$repLine.Orientation = 'Horizontal'
+$repLine.Margin = '0,8,0,0'
+$repImg = New-WaImage 14
+if ($repImg) { $repImg.Margin = '0,0,6,0'; [void]$repLine.Children.Add($repImg) }
+$repText = New-Object System.Windows.Controls.TextBlock
+$repText.FontSize = 10
+$repText.VerticalAlignment = 'Center'
+$repLink = New-Object System.Windows.Documents.Hyperlink
+[void]$repLink.Inlines.Add((New-Object System.Windows.Documents.Run((T 'rep.menu'))))
+$repLink.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($script:C.Teal)
+$repLink.TextDecorations = $null
+$repLink.Add_Click({ Show-Report })
+[void]$repText.Inlines.Add($repLink)
+[void]$repLine.Children.Add($repText)
+[void]$creditPanel.Children.Add($repLine)
 
 $sideBottom.Child = $creditPanel
 [void]$sideRoot.Children.Add($sideBottom)
@@ -1353,6 +1396,7 @@ $script:PageHost.Margin = '0'
 
 # Allow the pages to scroll when the window is not tall enough.
 $pageScroll.Content = $script:PageHost
+$script:PageScroll = $pageScroll
 
 # Add the page area after the header and footer.
 # DockPanel fills the remaining space with its last child.
@@ -1373,25 +1417,40 @@ $script:ProgressBar.Visibility = 'Collapsed'
 
 # ---------------- START ----------------
 
+# Click handlers made with .GetNewClosure() find functions through the global scope.
+# Give every DeskOrg function a global name too, so a handler can always reach it,
+# however this script was started. (The function keeps its own script scope.)
+foreach ($fn in @(Get-ChildItem function: | Where-Object { $_.ScriptBlock.File -and ([string]$_.ScriptBlock.File).StartsWith($AppFolder, [StringComparison]::OrdinalIgnoreCase) })) {
+    Set-Item -Path ("function:global:" + $fn.Name) -Value $fn.ScriptBlock
+}
+
 # Attach the complete interface to the window.
 $Window.Content = $main
+
+# Sponsor cards kept on this PC (shown at once, also offline); a fresh list is fetched in the background.
+$script:CardList = @(Get-PromoCards | Sort-Object { Get-Random })
+Start-PromoRefresh
 
 # Build the home page.
 Navigate-To 'Home'
 
-# Tray icon, close-to-tray, and a quiet check for a newer version.
+# Tray icon, close-to-tray, and a quiet once-a-day check for a newer version (a minute after start).
 Initialize-WindowBehaviour
-Start-UpdateCheck
+Start-QuietUpdateTimer
 
 # Display DeskOrg Control Center.
-[void]$Window.ShowDialog()
+# Not ShowDialog(): hiding a ShowDialog window ends it, so closing to the tray used to quit DeskOrg.
+# The window is shown normally and DeskOrg runs until the window really closes (Exit).
+$Window.Add_Closed({ [System.Windows.Threading.Dispatcher]::CurrentDispatcher.InvokeShutdown() })
+$Window.Show()
+[System.Windows.Threading.Dispatcher]::Run()
 
 
 # SIG # Begin signature block
 # MIIeUQYJKoZIhvcNAQcCoIIeQjCCHj4CAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCCB8N9WpZKRYTW3
-# WWlpdkArfr7M7yGVxgn821HrjeodwaCCF9QwggSWMIIC/qADAgECAhBnkhO6lC+U
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCBy4itlrdd3GqOI
+# hgMPtjr95bUm/4KSFF391eQUOVmHb6CCF9QwggSWMIIC/qADAgECAhBnkhO6lC+U
 # i0pJgo+wUQOKMA0GCSqGSIb3DQEBCwUAMGMxCzAJBgNVBAYTAklOMQ8wDQYDVQQI
 # DAZQdW5qYWIxETAPBgNVBAcMCEx1ZGhpYW5hMRcwFQYDVQQKDA5OaXZlc2ggU2Fo
 # YXlhazEXMBUGA1UEAwwOTml2ZXNoIFNhaGF5YWswHhcNMjYxMTIyMTUwNDA3WhcN
@@ -1523,31 +1582,31 @@ Start-UpdateCheck
 # MBUGA1UECgwOTml2ZXNoIFNhaGF5YWsxFzAVBgNVBAMMDk5pdmVzaCBTYWhheWFr
 # AhBnkhO6lC+Ui0pJgo+wUQOKMA0GCWCGSAFlAwQCAQUAoIGEMBgGCisGAQQBgjcC
 # AQwxCjAIoAKAAKECgAAwGQYJKoZIhvcNAQkDMQwGCisGAQQBgjcCAQQwHAYKKwYB
-# BAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEIJZwGgBEKY1/
-# MCPPerFARHeN9044avjyUuiy3nqWO0d4MA0GCSqGSIb3DQEBAQUABIIBgBdp52eo
-# LSoVaoyANCxGkk83Eh+2v3zr/3XIRn0pnsNZphMhQH9xDpfy8Bvp7suJn5ia3VFj
-# lU9KZqT8G57lHmG41W/+xUgfkYmjeqX31D7Gvvh1dknl5OgSFD4wAEn+AfNY8DJd
-# VLfWrbp5Jq/6+4zXKbS80sWeP7CicWYtLjthMwgZ6ZgBpzYQ0br5JyM4lOg7LaWY
-# HPhYCNZVmN8lAVu8AT/A545hGnjk2HCs276X/241wHzTA6RW3dyHLKPfEvcQifXN
-# MxITVIQ+uw4JuUcaz0j4454DPyQxkwSlFS9qsl8ju2trMzQAdKox+AMVFwOmNiu7
-# 1F2m8Z3XhiAlLlT+lYSHFRAZ1+VorWMyYFiGrGYALIvsrggrHDijFF080jQ7NZa9
-# zGH7TX1679JKKpIL8szFgXNlkclli0g0q0mBkdnc55zm36BL9dXNe0yMrdd+aA32
-# Y8vc3Ffyn+GzaSJCT7yq5vJnpB2h2IBPmMQlcRL1+P5FvVtoWGDlxNqjw6GCAyYw
+# BAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEIIDuDZkvgMtK
+# 2N0vLaE48UwXJ8zmB0GsPi5xSZznNqcNMA0GCSqGSIb3DQEBAQUABIIBgFEhcKqC
+# VbhCu9H8S/rESJuHqPHu1FC/xnIzn1HAYTJ6AZx1yXHvkf8yOZFmnM8WZk7OLHCD
+# 0Cs/ARrbUTUYdFiVwJavFZFOWPA31RwP72MFIY7UPtsoNDyxrtHnwMFOYMzxpDDj
+# 9YZOZaY3ShBnBaaPLzTfYCTdCVjCpfuKIEb4Bqa1aW2X/AMMPHZ1sVK4M/M1qnrh
+# 3+NgH7IzC/xlN6f8SaELicT0m/kZm/PI5Kf1ycKysu8KAEBgVooR6YTidCEhMfTz
+# f9beXresDE4FdOryHkpci4KzQNTdB4Fc0AVt+2CIuuqfNlw1d4gjEYCvVIpcqt0V
+# UlSe9BYDNeR3xiFl2PPUDP0aGg7CH8CJ4wkHvRpaMCcJr3bcqo5rAHQIqkIjyMnW
+# AE+EHVBvS1o+lUZuVQOVje2NtCF0Mkp5Gp07FkFnsVFc49FHx0zHFy65XL9uMt9n
+# ygQrhv/Dtx+xg4Kgm2ZzM5fisgjV0zFK81P1uQtDdPSrS+iXD3WQzjzSM6GCAyYw
 # ggMiBgkqhkiG9w0BCQYxggMTMIIDDwIBATB9MGkxCzAJBgNVBAYTAlVTMRcwFQYD
 # VQQKEw5EaWdpQ2VydCwgSW5jLjFBMD8GA1UEAxM4RGlnaUNlcnQgVHJ1c3RlZCBH
 # NCBUaW1lU3RhbXBpbmcgUlNBNDA5NiBTSEEyNTYgMjAyNSBDQTECEAhP3DNPfkVO
 # 28MPj/mSGDUwDQYJYIZIAWUDBAIBBQCgaTAYBgkqhkiG9w0BCQMxCwYJKoZIhvcN
-# AQcBMBwGCSqGSIb3DQEJBTEPFw0yNjEyMDgxNTQ0NDRaMC8GCSqGSIb3DQEJBDEi
-# BCDqGpgekKj+cbowy6u4+f+UGw44cHik3GWhy7RAOA8L4jANBgkqhkiG9w0BAQEF
-# AASCAgAqgY9R7l3BcZqExIcMpPnHeYwyKuCcyZ7jG4YmIV0fHrko6QYShvSYrPT8
-# f6yrzXeVbHzKV/l8UZZke2TfG5i4nANW0yoLfOVG/1UtHlgyLz4D74Y+aPqf5wMK
-# 1mip/URN8mwZ1eMoeQG2sxfbpocvermafhRG9iCjY6l3T95IczO6ounbj/cN2B7A
-# 1Mp2kZ2f/0d2LuYvc9lEnX+RJyUe3Fw8amVf98sbdDkNlDMslcpcAhBwLo2DUW07
-# 7XiXT+TsyaWEQJsfELBlvTEiWSE2IJkSue/GF8F9ujxcIEmsRWKG9DKdWN2zmLXk
-# b/88CLuKAfK0GYqIfI8CjLhXs9E+MMX+DAcVAydo/k15dKY95PPkTUrfXYTqvH+B
-# IJgtA03zpw+7pdN4wtLfyuytZVvrBdu2G/+4Z33igc0ys3wfoMUbxV8W1drimSfu
-# AkVOdO7N4UZl21BuoS8K1pQqSYpPUpL0NwJaoF3oAB8MzUjnE5XT/W2IIXKq99hO
-# qZN45aiWWigZKhNx5LyL/rN5e6i6X/vKqrvhO6mlMG5X77UhlQBp8zay6rsPQe+A
-# HyspUsHwWk8CmG7rsGiUC/OzF64ljt36ACOdf2iI7pDqDozwwZ9eUqbH01CFTEE+
-# RjcjbhkOTEyIH6inD3DGb9AFxbuLHPQQ0XtL8Df5ydWd6NSq3Q==
+# AQcBMBwGCSqGSIb3DQEJBTEPFw0yNjEyMjMwNzU0MzBaMC8GCSqGSIb3DQEJBDEi
+# BCCMZ1RxyKTJQ5KBYAmra6MCqaN1VaXKz/S4LN23YG4M1zANBgkqhkiG9w0BAQEF
+# AASCAgARG8TKomGySXk2cARS3U0A8+nroejRVLnSKQghHLjKIKqNhcT6c5kx+5It
+# Ozd5+OVxhbofvmFxxtW+kUrJvdTbm8rao65p0iRUEkRwtby/9p8gILK/dc6glvTy
+# SeF4+n2Hu/g6Y3fHUmvX8dIc2qvSA21xTpFgLA6xv1NkCg7Z/RIw6j7JYO/XVj9W
+# wMs78bdG8XrBZb09GGxGRxz906G5D2o0BjTDFQ7xa9bNb10LObraUKXoCOQ/VGKH
+# UTKRPzYp2JFIL5Wyy6B6W5uAj7ZRBrAcM43/TDaLdve8Y+5WaJi8ktX1Rf3sEFcG
+# C3Ohp3R9tQqHpQHMM/qln5Dfk9FeMY9Q9rLrQVWc90bP7P4jauO2rOfFdoyPB+FZ
+# HvQPnkd+Zm3jHA16NR+EAS11UOjAuDbAI625+wRe8H/tq0Qi5hIijfqLHUfSwTLh
+# tWRamofKAkBP30Q/FVCQOK6iXglfUx7RX4VZ+YLaP9ABIXeVAi9/wAsAy8Kpnqtu
+# AHkcafuRQBdHb6ERfFRel7NLWGTEnk8WS56O3IbzBx1QdvaXkndrf28c5njmyx+a
+# 3O/LbgD2nfiHGt/7MQJ2ze/BxUkdt2yTuJcUaiknBrK6nq93Fianyro7L2aSrbUZ
+# ygjS/Y4bvlZ+nAhcOz9BatJLFtnUlPU9z5tLCbLEc8qDBDi+IQ==
 # SIG # End signature block
