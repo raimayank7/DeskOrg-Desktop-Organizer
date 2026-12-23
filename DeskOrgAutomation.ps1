@@ -132,8 +132,8 @@ switch ($Action) {
             ) `
             -WorkingDirectory $PSScriptRoot
 
-        Write-Log 'Smart Automation installed for the current user.'
-        Write-Host 'DeskOrg Smart Automation is installed.'
+        Write-Log 'Keep it tidy automatically: installed for the current user.'
+        Write-Host 'DeskOrg will keep your folders tidy automatically (installed).'
         Write-Host 'It will start at your next Windows sign-in.'
         Write-Host 'The watcher has also been started now.'
     }
@@ -173,7 +173,7 @@ switch ($Action) {
             Disable-ScheduledTask -TaskName $TaskName | Out-Null
         }
 
-        Write-Log 'Smart Automation disabled.'
+        Write-Log 'Keep it tidy automatically: disabled.'
         Write-Host 'DeskOrg automation is disabled.'
         Write-Host 'Manual launching remains available.'
     }
@@ -197,8 +197,8 @@ switch ($Action) {
 # SIG # Begin signature block
 # MIIeUQYJKoZIhvcNAQcCoIIeQjCCHj4CAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCAeap8QvA0MpK0K
-# L3xfajj/JpcUZAP5priDye74oPrYbaCCF9QwggSWMIIC/qADAgECAhBnkhO6lC+U
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCAw/9d78LdwxcPr
+# 4F6cSLNAgEF8UlAbql2/ETphBEqtaqCCF9QwggSWMIIC/qADAgECAhBnkhO6lC+U
 # i0pJgo+wUQOKMA0GCSqGSIb3DQEBCwUAMGMxCzAJBgNVBAYTAklOMQ8wDQYDVQQI
 # DAZQdW5qYWIxETAPBgNVBAcMCEx1ZGhpYW5hMRcwFQYDVQQKDA5OaXZlc2ggU2Fo
 # YXlhazEXMBUGA1UEAwwOTml2ZXNoIFNhaGF5YWswHhcNMjYxMTIyMTUwNDA3WhcN
@@ -330,31 +330,31 @@ switch ($Action) {
 # MBUGA1UECgwOTml2ZXNoIFNhaGF5YWsxFzAVBgNVBAMMDk5pdmVzaCBTYWhheWFr
 # AhBnkhO6lC+Ui0pJgo+wUQOKMA0GCWCGSAFlAwQCAQUAoIGEMBgGCisGAQQBgjcC
 # AQwxCjAIoAKAAKECgAAwGQYJKoZIhvcNAQkDMQwGCisGAQQBgjcCAQQwHAYKKwYB
-# BAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEIPqvlaRUg8Ye
-# HFden/+XSzX+94D4g7+GGYVzMzSZJnJEMA0GCSqGSIb3DQEBAQUABIIBgGKTIxbe
-# EQCnEPXDFwelPmATpSp9oqKtK9EWivO52dPUwkZ6i6Ch/zmmKHSA8P7Chns++zYN
-# tz9lB7hb2GBKDVsNn1L+H2+vHEtLNxN26MYwT/KzNbv73k2QNAZYCq8fuILvGdH+
-# wJuVF83kFHmmWIN49RVrWTXPoEOOcMcWrzKAxG3P56GTgCgT18d358gbopr4frRI
-# HSXt8cIdV+T6eGuznepe9vimMgoyvJUZh3DzY2hjWMHgGLVqMUsjiiAG3FUfCIi7
-# R6hFtTsV1AMduKfVDpkbVnIfQfbrejESZAbUujBrRABmT9dAnH67UJfcQoJaPDxz
-# D2bD8UO3/YpQMN+38TOX4rNbnZB1RjM43EGYmjO0dF2WaOAGZDyA7D0hoc0Ozalw
-# uci4Z6UqvL+HCGKIi0MFjJ6yDtpmamU3JZmtCV6ioJn8Bd81sYl3if1OygpK4ycv
-# PDsrV0MmtDORKyEjC4TQlylI5rQnBnHEPsnfvfWFjMJpPwPIQHIoZpjQLaGCAyYw
+# BAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEIFwIZf1jijNT
+# 4ItDXVVFUJ9yM7he6bYuSX0FYhty/jtTMA0GCSqGSIb3DQEBAQUABIIBgIELMr9x
+# KmY7slP3NUgbUn0u2Iq2MIr5ThYk/EaUhzzWgYrW4eItDb/UT12oJbiAlVt0IT8D
+# 9CQaBfymvT2emituu0/8W1lpfyeE2T84TLQDsYa5OstrZm1D+mrjHS82+YFE6ltD
+# i9Vdkp74srhtvy8bt42W6h+t1AxBjKojVcytNVPqDKtUIyGv/CtE9fNLLqYvh2MA
+# pOBEEwnojRRXZ65L/MRHyEP1UyvaqZutur3+U4bHHjya202It2LTSxyS9S6sjhQK
+# qFE54mSK9whvKbkmW95+yyObibr4/D3kguAUTVJ2uGxfmC6pKz5pKBqUbEHnvUql
+# I0qE4lYsWc/b+7ErM4oY/5yJYLOsMLhehELnQHnoAaSvP2ERKKaXRqTynsl/GebB
+# 0lSoUehHEHTIloYzFV0IJodHfWzmgtCMC7rb8e2Zm+42NuwSj7LLTicYW5hzQy+K
+# c6/h8wrmR0hZKiUIpVc+bsnzhDJne1PXCdkxIQPVb3EO0V8JHs1R2sBw0qGCAyYw
 # ggMiBgkqhkiG9w0BCQYxggMTMIIDDwIBATB9MGkxCzAJBgNVBAYTAlVTMRcwFQYD
 # VQQKEw5EaWdpQ2VydCwgSW5jLjFBMD8GA1UEAxM4RGlnaUNlcnQgVHJ1c3RlZCBH
 # NCBUaW1lU3RhbXBpbmcgUlNBNDA5NiBTSEEyNTYgMjAyNSBDQTECEAhP3DNPfkVO
 # 28MPj/mSGDUwDQYJYIZIAWUDBAIBBQCgaTAYBgkqhkiG9w0BCQMxCwYJKoZIhvcN
-# AQcBMBwGCSqGSIb3DQEJBTEPFw0yNjEyMjMxMDAyMjZaMC8GCSqGSIb3DQEJBDEi
-# BCC+jCAWuUxuyqLmZk5bE8J/aax1uX995asQ5pgb6/a5xzANBgkqhkiG9w0BAQEF
-# AASCAgBYixCFOzN6BfOhxa9rY4tNOmqkgdvAGIcMNtwXvjuTRRAyqOoSk3Iv6r72
-# Uye3wTCHHgjCZ+tht2VRGhhYRb4d2yAOjPiGpuimtRNiMwqDkqbIZUOPLgDSwuBJ
-# 5k5/GLfdZGj3Pt66BiHFTx43O0cdYrK5RNUbvlQwaTNYCNXJjXI3wezjcFNHIwGl
-# RlqdqtH8Uu1ISdrZNVWOuFA41M8Fx1eA//QH7vy56xxJM3KzLIt/+gA1YMVr2dOX
-# 2xFY8gcJNQeJ1GALOsqgta+9SdRrKpyxqcXd2KmBv9d4jto8fI+X1LFpILR7w8fW
-# msv4oj1KRxvPbVU8OHwepMrD3EW93NXSEPUHgFdaxpNWOSB6iHXSanif6ObgrVnr
-# V1EAwZOf6wqIU7S8/yMFwluB9w3YomAJiokCGGUAWLiEmtRXAxZos7UqBBfx20+y
-# CJZua6zPeaHexRDt+6BKxyOGFyDUKZaGkuJUvFwt3Cgz9VHrml1aMg2AOeh72dn7
-# sAh48a0PGOxXvzsch9ix8I5QcyGmeVwL+AsQ2RGKUBMZjqXwfl23OZQzQsyWrb9X
-# 2wOw0EgFH//ZrXgpqnfSVP3SKYTF/dzAdqmgNaOAwHbVZfap53s1/Xn/awG3j/A0
-# U1sH5iVO+IELXy/uAuKKqYvhhifXAR24Rb6odkblKJa0E1Y3mw==
+# AQcBMBwGCSqGSIb3DQEJBTEPFw0yNjEyMjMxMjI1MTdaMC8GCSqGSIb3DQEJBDEi
+# BCD5dm26diwN1CqjdJHf1mt0/qWMlbcWlNdFOb+ODJaQbjANBgkqhkiG9w0BAQEF
+# AASCAgBhXAgfptCaHEZQRiOyYg7NcFkmBhBTv8rzo0G0ka1fZzkiYkh8P93Zk0q5
+# IBytdvvozy74HagCKBrL+XYKOrd0KyXg9KruoalsHefpKKyXW4mlb3KP8Fz14/0i
+# H0ouCQGnm4UCqNdLcXMd4dxHB96IDsdUybPu2cT33QyeOKgiNinVPG43iuo07X2V
+# 53fUQAY1dAjEVgB3VSXH0D2Z2IjOOuv18napaGtNXOR75c6145DXFs7wrQyaJK/3
+# k3Q1DSQg/r1QiypNoDYHF0v4kdJ2FMH6YLC1qAQh9MZ3HCl/Ou5sINS4iDbwYrWX
+# oRwktULOVGDbmVWoDk8OfAs79DNQbvbuEG4I2oDUqpAVHgigB2XoO7e/D2M4Z05i
+# QY0ospgvq4PXx1n5Rr21k4ebFN8LlmOQNqyVz1Uin0+9oWkHMfO+nZzsHfyzCCn6
+# 6qenmv4twh4qESBpHlpWjgjvnJ/w6irkrwbZrHjCcJm7T0DGA8ftr1+L7HAv7R9v
+# v45sUilL7kv7D29dJoFMXutuLamyoHrqSyQwrcNj1EXipOtCEV4aqAbSKgLifk73
+# 65YO/HdKPvGKkXVaC2nlP/tHPUZu7mBAeTr1ZmNfsk2b+lBXo/5jmofagDdBRwUg
+# Xh5IueDsXMZ+1J8CIkF+g3IUHMT2mMjCLJVaL/XWGjNfrXH6eg==
 # SIG # End signature block

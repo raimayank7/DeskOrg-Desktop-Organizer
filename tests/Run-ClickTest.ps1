@@ -13,13 +13,14 @@ param(
     [int]$Timeout = 1800
 )
 $ErrorActionPreference = 'Stop'
+$appVer = [regex]::Match((Get-Content -Raw (Join-Path $App 'DeskOrgExtras.ps1')), "AppVersion = '([\d.]+)'").Groups[1].Value   # no What's new window at start
 $prof = Join-Path $Out 'profile'
 $data = Join-Path $prof 'DeskOrg'
 $desk = Join-Path $Out 'Desk'
 $pick = Join-Path $Out 'Pick'
 foreach ($d in @($data, $desk, $pick)) { New-Item -ItemType Directory -Force -Path $d | Out-Null }
 
-@{ Language = 'en'; TextScale = 100; HighContrast = $false; FirstRunDone = (-not $FirstRun); LastSeenVersion = '1.3.0'; HideSponsor = $false } |
+@{ Language = 'en'; TextScale = 100; HighContrast = $false; FirstRunDone = (-not $FirstRun); LastSeenVersion = $appVer; HideSponsor = $false } |
     ConvertTo-Json | Set-Content (Join-Path $data 'settings.json') -Encoding UTF8
 
 # Rules = DeskOrg's defaults, but the folder to tidy is the scratch Desk folder.
@@ -49,6 +50,7 @@ $psi.Arguments = "-NoProfile -STA -ExecutionPolicy Bypass -File `"$App\DeskOrgCo
 $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
 $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
 $psi.EnvironmentVariables['LOCALAPPDATA'] = $prof
+$tmp = Join-Path $Out 'temp'; New-Item -ItemType Directory -Force -Path $tmp | Out-Null; $psi.EnvironmentVariables['TEMP'] = $tmp; $psi.EnvironmentVariables['TMP'] = $tmp   # DeskOrg.log of the test stays in the test folder
 $psi.EnvironmentVariables['DESKORG_TEST_INSTANCE'] = '-clicktest'
 $psi.EnvironmentVariables['DESKORG_CLICKTEST'] = (Join-Path $PSScriptRoot 'ClickTest.ps1')
 $psi.EnvironmentVariables['DESKORG_CLICKLOG'] = $log

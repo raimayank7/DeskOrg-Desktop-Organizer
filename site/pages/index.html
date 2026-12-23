@@ -65,7 +65,7 @@
     <div class="grid">
       <div class="card c1 fade"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 21 9-9M12.2 6.2 11 5M15 3l1.2 1.2M19 9l1 1M14 8l2-2"/><path d="m6 18 3-3"/></svg></div><h3>Preview, then one click</h3><p>Press <b>Preview first</b> to see which files would move and why. Then <b>Organize now</b> sorts them into category folders in seconds.</p></div>
       <div class="card c2 fade"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></div><h3>Undo anything</h3><p>Every tidy-up is listed on the <b>History</b> page. Put the whole tidy-up back, or just one file, with the reason it moved shown beside it.</p></div>
-      <div class="card c3 fade"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Smart automation</h3><p>A background watcher files new items on your desktop and Downloads as they arrive. Set quiet hours or pause it any time from the tray icon.</p></div>
+      <div class="card c3 fade"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Keep it tidy automatically</h3><p>A background watcher files new items on your desktop and Downloads as they arrive. Set quiet hours or pause it any time from the tray icon.</p></div>
       <div class="card c4 fade"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/></svg></div><h3>Your rules</h3><p>Sort by file type, by name (like <b>Screenshot*</b>), by size, by month or year, and move old files away. Drag a file onto the editor to add its type.</p></div>
       <div class="card c5 fade"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><h3>Files that never move</h3><p>Programs, shortcuts, files changed a minute ago and any name or type you protect stay exactly where they are.</p></div>
       <div class="card c6 fade"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></div><h3>Find duplicate files</h3><p>Finds identical copies, keeps the oldest, and sends only the extras you tick to the Recycle Bin. Nothing is removed without your choice.</p></div>
@@ -92,7 +92,7 @@
   <div class="wrap">
     <div class="sec-hd fade"><div class="kicker">The app</div><h2>One window, five simple tabs</h2><p>Everything is in one window. Click a tab to see what it does.</p></div>
     <div class="app fade">
-      <div class="app-side" role="tablist" aria-label="Control Center tabs">
+      <div class="app-side" role="tablist" aria-label="DeskOrg pages">
         <div class="t"><img src="logo.png" alt="" width="26" height="26">DeskOrg</div>
         <button class="tab" role="tab" aria-selected="true" data-tab="0"><span>01</span>Home</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="1"><span>02</span>Tidy up now</button>
@@ -160,7 +160,7 @@
   function set(on) { desk.classList.toggle('sorted', on); st.textContent = on ? 'After: everything in its folder' : 'Before: a cluttered desktop'; btn.textContent = on ? '↺ Show before' : 'Organize now ▸'; }
   btn.addEventListener('click', function () { set(!desk.classList.contains('sorted')); });
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(function () { set(true); }, 1800);
-  /* Control Center tabs */
+  /* DeskOrg pages */
   var T = [
     ['Home', 'A quick welcome and shortcuts to everything else, plus a note on how DeskOrg keeps your files private.', ['Jump to any page', 'See at a glance that rules and automation are ready', 'Private by design: nothing leaves your PC']],
     ['Tidy up now', 'Look first, then tidy. Everything can be undone.', ['Preview first: see what would move and why', 'Organize now', 'Undo last organize', 'Find duplicate files']],

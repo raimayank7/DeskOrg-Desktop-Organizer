@@ -33,8 +33,8 @@ Everything runs **locally on your PC** — nothing is uploaded anywhere.
 
 | | |
 |---|---|
-| 🧹 **One-click cleanup** | Sort a messy desktop into folders instantly with **Organize Now**. |
-| 🤖 **Smart automation** | A background watcher files new items for you, hands-free. |
+| 🧹 **One-click cleanup** | Sort a messy desktop into folders with **Organize now** on the **Tidy up now** page. |
+| 🤖 **Keep it tidy automatically** | A background watcher files new items for you, hands-free. |
 | 🛡️ **Safe & yours** | Code-signed, local-only, with rules and protected file types you set. |
 | ⚙️ **Fully configurable** | Edit which file types go where; protect files that should never move. |
 
@@ -59,22 +59,22 @@ that ships in your Start Menu.
 
 ## How to use it
 
-Open DeskOrg (desktop icon or Start Menu). A short splash appears, then the **Control Center** opens.
-Five tabs run down the left side:
+Open DeskOrg (desktop icon or Start Menu). A short splash appears, then the DeskOrg window opens.
+Five pages run down the left side:
 
-| Tab | What it does |
+| Page | What it does |
 |-----|--------------|
-| **01 · Overview** | Home dashboard — a quick welcome and the current status of your setup (rules, automation, logs). |
-| **02 · Organize** | **Organize Now** runs the cleanup. Also opens your Windows Desktop folder or the DeskOrg app folder. |
-| **03 · Smart Automation** | Install / enable the background watcher, check its status, disable it, or uninstall automation. |
-| **04 · Rules & Settings** | Edit your rules (which file types go into which folder), open the app folder, refresh status. |
-| **05 · Activity & Logs** | Open the DeskOrg log to see what was moved; confirm the organizer and automation scripts are present. |
+| **01 · Home** | A quick welcome, cards that open the other pages, the System overview and a privacy note. |
+| **02 · Tidy up now** | **Preview first**, **Organize now**, **Undo last organize**, **Find duplicate files**; opens the Desktop or the DeskOrg folder. |
+| **03 · Keep it tidy automatically** | Install / enable the background watcher, check its status, disable it, or uninstall automation. |
+| **04 · Where files go** | **Open rules editor** (folders, file types, dates, files to never move), language, text size, About DeskOrg (new version, Report a problem, What's new, sponsor cards). |
+| **05 · History** | Every tidy-up with **Details**, **Put back** and **Undo**; the DeskOrg log and script checks. |
 
 **Three steps to get going:**
 
 1. **Open DeskOrg.**
-2. **Go to Organize → Organize Now** — this sorts your desktop into category folders. That's the core.
-3. **(Optional) Turn on automation** under *Smart Automation* so new files are filed automatically.
+2. **Go to Tidy up now → Preview first, then Organize now** — this sorts your desktop into category folders. That's the core.
+3. **(Optional) Turn on automation** under *Keep it tidy automatically* so new files are filed automatically.
 
 👉 Full illustrated guide: **<https://niveshsahayak.in/p/deskorg.html>**
 
@@ -111,15 +111,15 @@ desktop keep working.
 
 **Your rules live with you.** The shipped `DeskOrgRules.json` is only a default seed. On first run
 it is copied to **`%LOCALAPPDATA%\DeskOrg\DeskOrgRules.json`**, and that per-user copy is what you
-edit from *Rules & Settings*. Because it lives in your profile, your rules **survive updates and
+edit from *Where files go*. Because it lives in your profile, your rules **survive updates and
 reinstalls**, and DeskOrg can run from a read-only location like `C:\Program Files`.
 
-**Automation (optional).** Enabling Smart Automation registers `DeskOrgWatcher.ps1` to run in the
+**Automation (optional).** Turning on *Keep it tidy automatically* registers `DeskOrgWatcher.ps1` to run in the
 background and file new desktop items as they appear. You can disable or fully uninstall it anytime
-from the same tab.
+from the same page.
 
 **Signed & verified.** All scripts and the launcher are Authenticode-signed with the project's
-code-signing certificate (`CN=DeskOrg Code Signing (Nivesh Sahayak)`). The Control Center is even
+code-signing certificate (`CN=Nivesh Sahayak`). The Control Center is even
 launched with `-ExecutionPolicy AllSigned`, so Windows will refuse to run any file that has been
 tampered with. Only the **public** certificate (`DeskOrg-CodeSigning.cer`) is included here — the
 private key is never published.
@@ -152,8 +152,8 @@ Rules are a simple JSON file. The default looks like this (abridged):
 - **`ProtectedExtensions`** — file types DeskOrg will never move.
 - **`UnknownFileBehavior`** — where unrecognized files go (default: `Other Files`).
 
-Edit the copy at `%LOCALAPPDATA%\DeskOrg\DeskOrgRules.json` (easiest via **Rules & Settings** in the
-app), then run **Organize Now** again.
+Edit the copy at `%LOCALAPPDATA%\DeskOrg\DeskOrgRules.json` (easiest via **Where files go › Open rules editor** in the
+app), then run **Organize now** again.
 
 ---
 
@@ -187,7 +187,7 @@ installer → the installer itself is signed. To re-sign after an edit without a
 | `DeskOrgSplash.ps1` | 5-second branded splash screen (WPF). |
 | `DeskOrgControlCenter.ps1` | Main window — the 5-tab UI. |
 | `DeskOrgOrganizer.ps1` | The file-sorting engine. |
-| `DeskOrgWatcher.ps1` | Background watcher for Smart Automation. |
+| `DeskOrgWatcher.ps1` | Background watcher for *Keep it tidy automatically*. |
 | `DeskOrgAutomation.ps1` | Installs / enables / removes the watcher. |
 | `DeskOrgRules.json` | Default rules (seed; your editable copy lives in `%LOCALAPPDATA%\DeskOrg`). |
 | `DeskOrg.iss` | Inno Setup script that builds `DeskOrgSetup.exe`. |
@@ -207,7 +207,7 @@ installer → the installer itself is signed. To re-sign after an edit without a
 | Blue **“Windows protected your PC”** box | Click **More info → Run anyway**. It appears because the app is self-signed, not malicious. |
 | A **Yes / No** prompt and setup didn't finish | Run the installer again and click **Yes** (it needs admin to install for all users). |
 | Antivirus flagged it | New self-signed apps are sometimes flagged by heuristics. Allow it, or build from source yourself. |
-| Nothing moved after *Organize Now* | Your desktop may already be sorted, or files match **protected** types. Check `%TEMP%\DeskOrg.log`. |
+| Nothing moved after *Organize now* | Your desktop may already be sorted, or files match **protected** types. Check `%TEMP%\DeskOrg.log`. |
 
 More detail ships in the **Setup Help** page (Start Menu → DeskOrg → Setup Help).
 

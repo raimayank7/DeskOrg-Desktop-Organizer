@@ -4,7 +4,7 @@
 ; registers an uninstaller. Designed & Developed by: Nivesh Sahayak | https://www.niveshsahayak.in
 
 #define AppName       "DeskOrg"
-#define AppVersion    "1.3.0"
+#define AppVersion    "1.3.1"
 #define AppPublisher  "Nivesh Sahayak"
 #define AppURL        "https://www.niveshsahayak.in/"
 #define SrcDir        "C:\Users\Mayank-Rai\OneDrive\Mayank-Rai\MKR-Personal\ClaudeAi\DeskOrg"

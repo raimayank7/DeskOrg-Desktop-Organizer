@@ -176,6 +176,52 @@ function global:CT-Reset {
         }
     }
 }
+# ---- icon check: every DeskOrg window must show DeskOrg.ico (read back with WM_GETICON) ----
+if (-not ('CtIcon' -as [type])) {
+Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
+using System; using System.Drawing; using System.Runtime.InteropServices;
+public static class CtIcon {
+  [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
+  // Mean difference per colour channel (0-255) between two icons drawn on the same background.
+  public static double Diff(IntPtr a, IntPtr b) {
+    using (Icon ia = Icon.FromHandle(a), ib = Icon.FromHandle(b)) {
+      int w = ia.Width, h = ia.Height; if (ib.Width != w || ib.Height != h) return 999;
+      using (var ba = new Bitmap(w, h)) using (var bb = new Bitmap(w, h)) {
+        using (var g = Graphics.FromImage(ba)) { g.Clear(Color.Magenta); g.DrawIcon(ia, new Rectangle(0, 0, w, h)); }
+        using (var g = Graphics.FromImage(bb)) { g.Clear(Color.Magenta); g.DrawIcon(ib, new Rectangle(0, 0, w, h)); }
+        double s = 0; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { Color p = ba.GetPixel(x, y), q = bb.GetPixel(x, y); s += Math.Abs(p.R - q.R) + Math.Abs(p.G - q.G) + Math.Abs(p.B - q.B); }
+        return s / (w * h * 3);
+      }
+    }
+  }
+  public static void TitleBar(IntPtr h, string path) {
+    RECT r; GetWindowRect(h, out r); int w = r.R - r.L, hh = r.B - r.T;
+    using (var b = new Bitmap(w, hh)) { using (var g = Graphics.FromImage(b)) { IntPtr dc = g.GetHdc(); PrintWindow(h, dc, 2); g.ReleaseHdc(dc); }
+      using (var t = b.Clone(new Rectangle(0, 0, Math.Min(w, 520), Math.Min(hh, 46)), b.PixelFormat)) t.Save(path); }
+  }
+}
+'@
+}
+$CT.IconN = 0
+function global:CT-IconCheck($w, [string]$id) {
+    $h = (New-Object System.Windows.Interop.WindowInteropHelper($w)).Handle
+    $ok = $true
+    foreach ($k in @(@(1, 'big'), @(0, 'small'))) {
+        $hi = [CtIcon]::SendMessage($h, 0x7F, [IntPtr]$k[0], [IntPtr]::Zero)
+        if ($hi -eq [IntPtr]::Zero) { CT-Problem ("No $($k[1]) icon on window '" + $id + "'"); $ok = $false; continue }
+        $sz = [System.Drawing.Icon]::FromHandle($hi).Width
+        $ref = New-Object System.Drawing.Icon($global:DeskOrgIconFile, $sz, $sz)
+        $d = [CtIcon]::Diff($hi, $ref.Handle)
+        if ($d -gt 12) { CT-Problem ("Window '" + $id + "' $($k[1]) icon ($($sz)px) is not DeskOrg.ico (difference $([int]$d))"); $ok = $false }
+    }
+    $global:CT.IconN++
+    $dir = [IO.Path]::ChangeExtension($global:CT.Log, '.titlebars'); [void](New-Item -ItemType Directory -Force -Path $dir)
+    try { [CtIcon]::TitleBar($h, (Join-Path $dir ('{0:D2}.png' -f $global:CT.IconN))) } catch { }
+    CT-Log ("  ICON " + $(if ($ok) { 'ok' } else { 'WRONG' }) + " (DeskOrg.ico) on window '" + $id + "' -> titlebar " + ('{0:D2}.png' -f $global:CT.IconN))
+}
 $CT.CloseWords = '^(Close|Cancel|No|Later|Not now|OK|Skip|Done|Skip for now|बंद करें|ठीक है|ਬੰਦ ਕਰੋ|ਠੀਕ ਹੈ)$'
 
 # First paths: every page.
@@ -236,6 +282,7 @@ $CT.Timer.Add_Tick({
                 $s = CT-Scan $top
                 if (-not $ct.Windows.ContainsKey($id)) {
                     $ct.Windows[$id] = @($s.Items | ForEach-Object { $_[1] })
+                    CT-IconCheck $top $id
                     CT-Log ("  WINDOW " + $id + "  text: " + (($s.Texts | Select-Object -First 6) -join ' | '))
                     $all = ($s.Texts -join ' ')
                     if ($top -ne $script:Window -and $all -match 'Unable|could not|Could not|error|Error|not found|Exception|failed|went wrong') {

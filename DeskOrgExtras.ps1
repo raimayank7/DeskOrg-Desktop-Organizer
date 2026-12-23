@@ -7,7 +7,7 @@
 # Credits: Nivesh Sahayak | https://www.niveshsahayak.in
 # ==========================================================
 
-$script:AppVersion = '1.3.0'
+$script:AppVersion = '1.3.1'
 # Version file (owner rule 10): { "version", "date", "notes": [..] or "text", "download" (or "url") }.
 $script:UpdateUrl = $(if ($env:DESKORG_UPDATEURL) { $env:DESKORG_UPDATEURL } else { 'https://deskorg.niveshsahayak.in/version.json' })
 # Test switches (only for testing on scratch folders; normal use sets none of them):
@@ -79,6 +79,23 @@ namespace DeskOrgNative {
 '@
     }
     [void][DeskOrgNative.AppId]::SetCurrentProcessExplicitAppUserModelID($script:AppUserModelId)
+} catch { }
+
+# Every DeskOrg window (message boxes, Preview, Details, Rules, Report a problem, New version,
+# What's new, welcome screen) gets the DeskOrg icon and DeskOrg's app ID when it opens.
+$global:DeskOrgIconFile = Join-Path $AppFolder 'DeskOrg.ico'
+$global:DeskOrgAppId = $script:AppUserModelId
+try {
+    [System.Windows.EventManager]::RegisterClassHandler([System.Windows.Window], [System.Windows.FrameworkElement]::LoadedEvent, [System.Windows.RoutedEventHandler]{
+        param($sender, $e)
+        try {
+            if ($null -eq $sender.Icon -and (Test-Path -LiteralPath $global:DeskOrgIconFile)) {
+                $sender.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri($global:DeskOrgIconFile)))
+            }
+            $h = (New-Object System.Windows.Interop.WindowInteropHelper($sender)).Handle
+            if ($h -ne [IntPtr]::Zero) { [DeskOrgNative.AppId]::SetForWindow($h, $global:DeskOrgAppId, ($global:DeskOrgIconFile + ',0'), $null, $null) }
+        } catch { }
+    })
 } catch { }
 
 function Read-JsonSafe {
@@ -181,8 +198,8 @@ $script:Str = @{
     'upd.menu' = @('Check for a new version', 'नया संस्करण देखें', 'ਨਵਾਂ ਵਰਜਨ ਵੇਖੋ')
     'upd.menu.d' = @('DeskOrg also checks once a day by itself. It never installs anything by itself.', 'DeskOrg दिन में एक बार खुद भी देखता है। यह खुद कुछ भी इंस्टॉल नहीं करता।', 'DeskOrg ਦਿਨ ਵਿੱਚ ਇੱਕ ਵਾਰ ਆਪ ਵੀ ਵੇਖਦਾ ਹੈ। ਇਹ ਆਪ ਕੁਝ ਵੀ ਇੰਸਟਾਲ ਨਹੀਂ ਕਰਦਾ।')
     'about.title' = @('About DeskOrg', 'DeskOrg के बारे में', 'DeskOrg ਬਾਰੇ')
-    'about.sponsor' = @('Support us / Become a sponsor', 'हमारा साथ दें / स्पॉन्सर बनें', 'ਸਾਡਾ ਸਾਥ ਦਿਓ / ਸਪਾਂਸਰ ਬਣੋ')
-    'about.sponsor.d' = @('DeskOrg is free. Sponsors and supporters keep it that way.', 'DeskOrg मुफ़्त है। स्पॉन्सर और समर्थक इसे ऐसा ही रखते हैं।', 'DeskOrg ਮੁਫ਼ਤ ਹੈ। ਸਪਾਂਸਰ ਅਤੇ ਸਮਰਥਕ ਇਸਨੂੰ ਇਸੇ ਤਰ੍ਹਾਂ ਰੱਖਦੇ ਹਨ।')
+    'about.sponsor' = @('Promote your business', 'Promote your business', 'Promote your business')   # owner rule: exactly these words, every language
+    'about.sponsor.d' = @('Show your business on the DeskOrg sponsor card. Opens promo.niveshsahayak.in.', 'अपना व्यवसाय DeskOrg के स्पॉन्सर कार्ड पर दिखाएँ। promo.niveshsahayak.in खुलेगा।', 'ਆਪਣਾ ਕਾਰੋਬਾਰ DeskOrg ਦੇ ਸਪਾਂਸਰ ਕਾਰਡ ਉੱਤੇ ਵਿਖਾਓ। promo.niveshsahayak.in ਖੁੱਲ੍ਹੇਗਾ।')
     'about.cards' = @('Show sponsor cards', 'स्पॉन्सर कार्ड दिखाएँ', 'ਸਪਾਂਸਰ ਕਾਰਡ ਵਿਖਾਓ')
     'card.tag' = @('Sponsored', 'प्रायोजित', 'ਸਪਾਂਸਰਡ')
     'card.hide' = @('Hide sponsor cards', 'स्पॉन्सर कार्ड छिपाएँ', 'ਸਪਾਂਸਰ ਕਾਰਡ ਲੁਕਾਓ')
@@ -208,6 +225,10 @@ function T {
 # ---------------- WHAT'S NEW ----------------
 
 $script:Changes = @(
+    @{ Version = '1.3.1'; Items = @(
+        'Every DeskOrg window (messages, Preview, Details, Rules, Report a problem, New version, What''s new, the welcome screen) now shows the DeskOrg icon in its title bar instead of the PowerShell icon.',
+        'Every sponsor link now reads "Promote your business" and opens promo.niveshsahayak.in (under the sponsor card, its right-click menu and About DeskOrg).',
+        'Fixed: a preview or tidy-up could stop with "could not be made" when an automatic tidy-up wrote to the log at the same moment.') },
     @{ Version = '1.3.0'; Items = @(
         'New DeskOrg icon: the Nivesh Sahayak emblem with a gold DESK label, also on the taskbar button, the tray and the Setup.',
         'One-click Setup: it opens straight on Install, makes the shortcuts and offers to open DeskOrg at the end.',
@@ -461,7 +482,7 @@ function Show-PreviewWindow {
         Start-OrganizerJob -Switches @('-Preview') -OnDone {
             $p = Read-JsonSafe $script:PreviewFile
             if ($null -eq $p) {
-                [void](Show-Dialog 'The preview could not be made. Open the log on the History page for details.' 'DeskOrg' -Warn)
+                [void](Show-Dialog 'The preview could not be made. DeskOrg may be busy with another tidy-up (for example an automatic one): try again in a moment. The log on the History page has the details.' 'DeskOrg' -Warn)
                 return
             }
             $items = @($p.Items)
@@ -2055,9 +2076,8 @@ function New-SponsorCard {
     $promo.FontSize = 10
     $promo.Foreground = $script:C.Muted
     $promo.Margin = '10,0,0,0'
-    [void]$promo.Inlines.Add((New-Object System.Windows.Documents.Run('Want your business on this card? ')))
     $lk = New-Object System.Windows.Documents.Hyperlink
-    [void]$lk.Inlines.Add((New-Object System.Windows.Documents.Run('Promote it here')))
+    [void]$lk.Inlines.Add((New-Object System.Windows.Documents.Run((T 'about.sponsor'))))
     $lk.Foreground = $script:C.Teal
     $lk.Add_Click({ [void](Open-Link 'https://promo.niveshsahayak.in/' 'promote'); $script:PromoClick = $true })
     [void]$promo.Inlines.Add($lk)
@@ -2078,7 +2098,7 @@ function New-SponsorCard {
     $mi1 = New-Object System.Windows.Controls.MenuItem; $mi1.Header = T 'card.hide'
     $mi1.Add_Click({ Set-SponsorHidden $true })
     $mi2 = New-Object System.Windows.Controls.MenuItem; $mi2.Header = T 'about.sponsor'
-    $mi2.Add_Click({ [void](Open-Link 'https://sponsor.niveshsahayak.in/' 'sponsor') })
+    $mi2.Add_Click({ [void](Open-Link 'https://promo.niveshsahayak.in/' 'promote') })
     [void]$m.Items.Add($mi1); [void]$m.Items.Add($mi2)
     $b.ContextMenu = $m
     $b.ToolTip = 'Sponsored. Right-click to hide sponsor cards.'
@@ -2135,7 +2155,7 @@ function Add-AboutCard {
     }
     [void]$card.Body.Children.Add($rb)
     Add-Action $card (T 'hist.whatsnew') "See what changed in each version." { Show-WhatsNew } $script:C.Teal
-    Add-Action $card (T 'about.sponsor') (T 'about.sponsor.d') { [void](Open-Link 'https://sponsor.niveshsahayak.in/' 'sponsor') } $script:C.Teal
+    Add-Action $card (T 'about.sponsor') (T 'about.sponsor.d') { [void](Open-Link 'https://promo.niveshsahayak.in/' 'promote') } $script:C.Teal
     $cb = New-Object System.Windows.Controls.CheckBox
     $cb.Content = T 'about.cards'
     $cb.Foreground = $script:C.Text
@@ -2178,8 +2198,8 @@ function Invoke-TestHooks {
 # SIG # Begin signature block
 # MIIeUQYJKoZIhvcNAQcCoIIeQjCCHj4CAQExDzANBglghkgBZQMEAgEFADB5Bgor
 # BgEEAYI3AgEEoGswaTA0BgorBgEEAYI3AgEeMCYCAwEAAAQQH8w7YFlLCE63JNLG
-# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCBZ1s+r6jHjllqg
-# vJXC7ChsEW1e/0m+JsSwZxhBvQR5EqCCF9QwggSWMIIC/qADAgECAhBnkhO6lC+U
+# KX7zUQIBAAIBAAIBAAIBAAIBADAxMA0GCWCGSAFlAwQCAQUABCCAKcwWDf6lzdOy
+# ry2rTRLUGp0MVXfBc159Kv6Oub+sTKCCF9QwggSWMIIC/qADAgECAhBnkhO6lC+U
 # i0pJgo+wUQOKMA0GCSqGSIb3DQEBCwUAMGMxCzAJBgNVBAYTAklOMQ8wDQYDVQQI
 # DAZQdW5qYWIxETAPBgNVBAcMCEx1ZGhpYW5hMRcwFQYDVQQKDA5OaXZlc2ggU2Fo
 # YXlhazEXMBUGA1UEAwwOTml2ZXNoIFNhaGF5YWswHhcNMjYxMTIyMTUwNDA3WhcN
@@ -2311,31 +2331,31 @@ function Invoke-TestHooks {
 # MBUGA1UECgwOTml2ZXNoIFNhaGF5YWsxFzAVBgNVBAMMDk5pdmVzaCBTYWhheWFr
 # AhBnkhO6lC+Ui0pJgo+wUQOKMA0GCWCGSAFlAwQCAQUAoIGEMBgGCisGAQQBgjcC
 # AQwxCjAIoAKAAKECgAAwGQYJKoZIhvcNAQkDMQwGCisGAQQBgjcCAQQwHAYKKwYB
-# BAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEIH+bBgADlScn
-# OIm2jAHow7ZBFbVpn0YW2qR1OPdVATinMA0GCSqGSIb3DQEBAQUABIIBgIOjGeZx
-# Ey3cL2BlP5v4u4cwk3jVlqgGf865eY1cugkrxq/hVQW/NQL7McUyh0k7/dNq3z6z
-# TdkzvDswGxiPPOzkpO96h1zjCUuytMopNq15RREMlMv/1VlU9aBpofoL9+VTEBu/
-# Y8abd7b+rAyKIpVsSaZsYjT6uQUf12WqyU5DWSnMR3YwkzN1m8akvYaLPBvcNKrI
-# u5o3eJ1+8TV8IpC7P0YJqg8vR9qoJTAT7xGUKQNEuUtL96vtpYpMNbM+SKWXBvWN
-# 6TPoOiIZKLEXxR8kMLlqIDFwzX6zAn1eV8KxF8pdHmMDgtrIHK/jQR928A030JjE
-# 8z7v5/76PXEEY0K1UYlcpzlvjOaaBEBoWgvX+fjyvXqMW3dRj2EjM0iFvCVrZfCZ
-# bU+fMRA/rJ0VRUCxNaRNF8XKcK8d8LmRfsGIeGMxlPd5ROW1dNRlUFCGt249bQyN
-# 9sSfsKhB5Qur4qdBdX/if33TrZH7Wv6lF8qJkjeplD1WA0sqDz2+EHnIU6GCAyYw
+# BAGCNwIBCzEOMAwGCisGAQQBgjcCARUwLwYJKoZIhvcNAQkEMSIEIOEvRHQ/Vgo/
+# z4pTSVV/lFF0/ecSb0hAHPP883UZg1c5MA0GCSqGSIb3DQEBAQUABIIBgGjmxPhg
+# 21A8FyswgpjYZ2ir/1U6mrZQhQ5xWEkGI7X/vVHrQmav1na2QL5I34QaTFET3Tyq
+# wDN40AHu2Jpq6NhTi8k8b7F+oS7/mbMbX8lyb2XEbA1KFkPOmijP+C6H6vkwnNrO
+# NP0K5/d8c7QLFAFpuPZ0P3re9nFi3ZpQ9XFhjOhdgsOxQRXlc2Qjud9fvLV6Gs8T
+# udaUkF+0VC6CzdqKclBznnvULGIaChSq/ZJCIIHH30T/cldruLj5SfOeY/Bz72w3
+# WxVgggtrgnlN/9HDFCzqUmomydvLSGhdzXSX4VC89f1kCZdfHBA9LRFaCgDL9TUy
+# YeNxeRqG1HS4AMYY5bnCMdSkLXD8c+Au7oAl1LcVIKAnFrrBSOFYrPKBBXElMNdD
+# fvSRwKeQzckLxO2m39mtAgqQJC1nEvo8Qas7oKdOofiWEoLw2O+bqWXAEppznnSd
+# EBa/JPFdD/gfYtSvRzOXIRmLVgGS7wyeQRMiUbr9oRlGjnNdyp8/TP8M2aGCAyYw
 # ggMiBgkqhkiG9w0BCQYxggMTMIIDDwIBATB9MGkxCzAJBgNVBAYTAlVTMRcwFQYD
 # VQQKEw5EaWdpQ2VydCwgSW5jLjFBMD8GA1UEAxM4RGlnaUNlcnQgVHJ1c3RlZCBH
 # NCBUaW1lU3RhbXBpbmcgUlNBNDA5NiBTSEEyNTYgMjAyNSBDQTECEAhP3DNPfkVO
 # 28MPj/mSGDUwDQYJYIZIAWUDBAIBBQCgaTAYBgkqhkiG9w0BCQMxCwYJKoZIhvcN
-# AQcBMBwGCSqGSIb3DQEJBTEPFw0yNjEyMjMxMDAyMjZaMC8GCSqGSIb3DQEJBDEi
-# BCBtinyLLYPq8YEbnHgpudi3yUPlc54yBQa3B7xpLZ4njTANBgkqhkiG9w0BAQEF
-# AASCAgBRUgxWthhoiX9F93X+nvTo8+RPczQWnd09cCAdn1+56Flol4Oqc8FRxnkA
-# VOjrvx0uUEhah0uIkc78v/ux4fTP8nJGZqPyU6bXFKpr539JrR3E2xtp7/Z1WJwn
-# iq0WHoRZxQ6KzKQ4asc5hPNq2+NsmKkhxOmQPREC2ru9uvzAg+4+ehts4GdcCzPZ
-# 9pdSlbrwnquXfl6arjAATcs3laFiSOgCSRt+cGMmohZ+6W9NvNmNgybsXwQmTo6k
-# tACRlq8M8SroSvExG+TkGP/3LP8Iy/T7KFXkSj8p7dZlGinGwnL0yE4tjupkTKC6
-# bTyBo1nigmcs7Z5TPoefM1OBWRCbZIFzw5R/9QOmROnya+9uBr25ZaLCJGMOlbHj
-# cFwJzE4y2qim1FzSwD5luttOihmsUZYYk7t2LB34OjOi6Arz3fqrOzoCBk403GuR
-# EHsrU3BIqAW+iCBFRRoPJDxsfqQEj4D4GxbsrZ2Ew1bT/dAxBTQmuNwExM5oFuiY
-# aq8XccOUafQyy8yA8iIzji3BmWZklVpUaKhB3iaYoBgB8eDVjmFEyXF0sPGxlf2h
-# pvfn7yEOZ06W0Vff5WInkAQbt7Qwc9k7Yj2geC2V1NTEXrUOr+jRQ8TccU+/N3WP
-# PT6u5dteFDuhpnZKILtcXu1kWCwR3XdAsckYyZwpCHnGF4l90Q==
+# AQcBMBwGCSqGSIb3DQEJBTEPFw0yNjEyMjMxMjI1MThaMC8GCSqGSIb3DQEJBDEi
+# BCAnk58Wp1Oe/wBRmI7URC0NUzouxtMPk5ZFl3b+WpxzHzANBgkqhkiG9w0BAQEF
+# AASCAgA6p9JUT1Qxi7EOBv0TaRcRKvUyVD9UCXBqi/gKyNR3DbODWeHu6MPceUWr
+# dLgbrxnU+njrM3fKjAdC8cw4x2cJpBgq7lyLAWYj9K+mp52CwEc0TIeBCkgon2Lt
+# PPPj5qFjkZhY3lDKN+aMS4s9hx8dsgfxRHuSXPo309zsKRZS0H1DcyRIYODATGbo
+# gaZcquQYaHfG3wO2Yw1R6wehwG1HjmpZHmtNIcPJPcg2OxtyzWmYXilI+497SU3r
+# KINC3itg6W10MQ4y3kXyEFOjPKY+v/oXFo3aanYUBLInsJPTptPL9qDcl9D7AIN4
+# 4E+9wshAPnGxM7EGzxusvbWlWYppEWc6SNRJQ5+amqszA8OsXmhc5wOITuM/UmVg
+# 8yhhqvZPF5e8S2oHdl7+nnbhn7MlK2IVVQtHrPmO4pE+N4iMimkVTQtNu7cFHNrx
+# EFRGaJMOiWWmDGuCJ/zbuH422OyOP8L9IBtA+m9pky1WxySKwEDR9ZwUR+d6bBGQ
+# QsvlED7Ix7lGeM8I5+AGz/U8IVqMwDlBjfAeVVT6AoNIRg9cGIKID++thmMtE6wg
+# tpZvV/AS8ZNGfQh+a2HmmZfOaHfOuO5M4muQUCA851BsaPi8JTLmyonMDkTHZusl
+# GI8UboYOX5JMF9imywo6I55It4+Y/V2t1ElTBqh8Nmj9O0s2eg==
 # SIG # End signature block

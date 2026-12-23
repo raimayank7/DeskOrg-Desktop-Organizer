@@ -14,6 +14,7 @@ param(
     [int]$Timeout = 1800
 )
 $ErrorActionPreference = 'Stop'
+$appVer = [regex]::Match((Get-Content -Raw (Join-Path $App 'DeskOrgExtras.ps1')), "AppVersion = '([\d.]+)'").Groups[1].Value   # no What's new window at start
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $fail = New-Object System.Collections.ArrayList
 function Say($t) { Write-Host $t; Add-Content -LiteralPath (Join-Path $Out 'setuptest.log') -Value $t }
@@ -45,9 +46,9 @@ $setup = Join-Path $Out 'Setup\DeskOrgSetup-TEST.exe'
 Say "TEST Setup built: $setup"
 
 # ---- scratch profile, rules and desk (same as Run-ClickTest) ----
-$prof = Join-Path $Out 'profile'; $data = Join-Path $prof 'DeskOrg'; $desk = Join-Path $Out 'Desk'; $pick = Join-Path $Out 'Pick'
+$tmpDir = Join-Path $Out 'temp'; New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null; $prof = Join-Path $Out 'profile'; $data = Join-Path $prof 'DeskOrg'; $desk = Join-Path $Out 'Desk'; $pick = Join-Path $Out 'Pick'
 foreach ($d in @($data, $desk, $pick)) { New-Item -ItemType Directory -Force -Path $d | Out-Null }
-@{ Language = 'en'; TextScale = 100; HighContrast = $false; FirstRunDone = $true; LastSeenVersion = '1.3.0'; HideSponsor = $false } | ConvertTo-Json | Set-Content (Join-Path $data 'settings.json') -Encoding UTF8
+@{ Language = 'en'; TextScale = 100; HighContrast = $false; FirstRunDone = $true; LastSeenVersion = $appVer; HideSponsor = $false } | ConvertTo-Json | Set-Content (Join-Path $data 'settings.json') -Encoding UTF8
 $rules = Get-Content -Raw (Join-Path $App 'DeskOrgRules.json') | ConvertFrom-Json
 $rules.SourceFolder = $desk; $rules.SkipRecentMinutes = 0
 $rules | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $data 'DeskOrgRules.json') -Encoding UTF8
@@ -64,7 +65,7 @@ $cert = Get-ChildItem Cert:\CurrentUser\My | Where-Object { $_.Thumbprint -eq 'A
 
 function Set-TestEnv($psi, [string]$log, [string]$scale) {
     $e = $psi.EnvironmentVariables
-    $e['LOCALAPPDATA'] = $prof; $e['DESKORG_TEST_INSTANCE'] = '-setuptest'
+    $e['LOCALAPPDATA'] = $prof; $e['TEMP'] = $tmpDir; $e['TMP'] = $tmpDir; $e['DESKORG_TEST_INSTANCE'] = '-setuptest'
     $e['DESKORG_CLICKTEST'] = $ct; $e['DESKORG_CLICKLOG'] = $log; $e['DESKORG_TEST_ROOT'] = $Out
     $e['DESKORG_DRYRUN'] = (Join-Path $Out 'dryrun.txt'); $e['DESKORG_PICK'] = $pick
     $e['DESKORG_UPDATEURL'] = $verFile; $e['DESKORG_UPDATEMS'] = '86400000'; $e['DESKORG_TESTSCALE'] = $scale; $e['DESKORG_TESTSCREEN'] = '1366x768'
