@@ -1,5 +1,5 @@
-<!--TITLE DeskOrg User Guide: Organize, Automate, Rules and Logs-->
-<!--DESC How to use DeskOrg: tidy your desktop with Organize Now, turn on Smart Automation, edit rules and protected file types, and read the activity log.-->
+<!--TITLE DeskOrg User Guide: Tidy Up, Keep It Tidy, Rules and History-->
+<!--DESC How to use DeskOrg 1.3: preview and tidy your desktop, keep it tidy automatically, choose where files go, undo from History, report a problem and get new versions.-->
 <!--LD
 {"@context":"https://schema.org","@graph":[
  {"@type":"TechArticle","headline":"DeskOrg User Guide","url":"{{SITE}}guide.html","about":{"@type":"SoftwareApplication","name":"DeskOrg","operatingSystem":"Windows"},
@@ -12,75 +12,156 @@
     <p class="crumbs"><a href="/">DeskOrg</a> › User guide</p>
     <span class="eyebrow"><i></i>User guide · v{{VERSION}}</span>
     <h1>How to use <span>DeskOrg</span></h1>
-    <p>Everything in one place: the first cleanup, automation, your rules and the activity log. It takes about five minutes to read.</p>
+    <p>Every page and button of DeskOrg {{VERSION}}, with pictures of the real windows. It takes about ten minutes to read.</p>
   </div>
 </section>
 
 <div class="wrap doc">
   <nav class="toc" aria-label="On this page">
     <b>On this page</b>
-    <a href="#what">What DeskOrg does</a><a href="#start">Quick start</a><a href="#tabs">The Control Center</a><a href="#rules">Rules &amp; protected types</a><a href="#auto">Smart Automation</a><a href="#logs">Activity &amp; logs</a><a href="#install">Install problems</a>
+    <a href="#what">What DeskOrg does</a><a href="#start">First start</a><a href="#home">Home</a><a href="#tidy">Tidy up now</a><a href="#auto">Keep it tidy automatically</a><a href="#where">Where files go</a><a href="#history">History</a><a href="#tray">The icon near the clock</a><a href="#report">Report a problem</a><a href="#update">New versions</a><a href="#sponsor">Sponsor card</a><a href="#keys">Keyboard shortcuts</a><a href="#install">Install problems</a>
   </nav>
   <article class="prose">
     <h2 id="what">What DeskOrg does</h2>
-    <p>DeskOrg is a lightweight Windows app that sorts the files cluttering your desktop into category folders (documents, images, installers, archives and more) using rules you control. Run it whenever you like with one click, or let it file new things in the background the moment they land.</p>
-    <p>Everything happens on your own PC. DeskOrg doesn't upload, sync or share your files, and it never deletes anything: it only moves files from the desktop into folders.</p>
+    <p>DeskOrg is a free Windows program that sorts the files on your desktop (and, if you like, your Downloads folder) into folders such as <b>PDFs</b>, <b>Images</b>, <b>Documents</b> and <b>Spreadsheets</b>, using rules you control. You can tidy with one button, or let DeskOrg keep things tidy by itself.</p>
+    <p>Everything happens on your own PC. DeskOrg never uploads your files or their names and never deletes anything: it only moves files into folders, and every tidy-up can be undone.</p>
 
-    <h2 id="start">Quick start</h2>
+    <h2 id="start">First start</h2>
     <ol>
-      <li><b>Open DeskOrg.</b> Double-click the DeskOrg icon on your desktop, or find it in the Start Menu. A short splash appears, then the Control Center opens.</li>
-      <li><b>Go to Organize › Organize Now.</b> Your desktop is sorted into category folders using your current rules.</li>
-      <li><b>Optional: turn on automation.</b> In <b>Smart Automation</b>, enable the watcher so new files are filed automatically from now on.</li>
+      <li><b>Open DeskOrg.</b> Double-click <b>DeskOrg</b> on your desktop or in the Start menu (the Setup can also open it for you at the end). A short splash appears, then the main window opens.</li>
+      <li><b>Answer the welcome screen.</b> <b>My Desktop</b> is always looked after; tick <b>My Downloads folder too</b> if you want that folder tidied as well, and pick your <b>Language</b> (English, हिन्दी or ਪੰਜਾਬੀ).</li>
+      <li>Press <b>Preview what would move</b> to see the plan first (nothing moves), or <b>Start with the defaults</b>.</li>
     </ol>
-    <div class="callout"><b>Tip:</b> run <b>Organize Now</b> once to see how your desktop gets sorted, then adjust the rules before you turn on automation.</div>
+    <figure style="margin:18px 0 22px">
+      <img src="{{SITE}}img/guide/welcome.webp" width="700" height="443" alt="DeskOrg welcome screen with My Desktop, My Downloads folder too and Language" loading="lazy" decoding="async" style="max-width:700px;width:100%;height:auto;border-radius:12px;border:1px solid rgba(127,127,160,.35)">
+      <figcaption style="font-size:14px;margin-top:6px;opacity:.8">The welcome screen appears only the first time.</figcaption>
+    </figure>
 
-    <h2 id="tabs">The Control Center, tab by tab</h2>
-    <p>Five tabs down the left side of the window:</p>
-    <ul class="tabs-ref">
-      <li><span>01</span><b>Overview</b>: your home dashboard, with a welcome and the current state of your setup (rules, automation, log).</li>
-      <li><span>02</span><b>Organize</b>: <b>Preview first</b> shows which files would move, without moving anything. <b>Organize now</b> runs the cleanup. <b>Undo last organize</b> puts the files from the last run back. You can also open your Windows Desktop folder or the DeskOrg application folder from here.</li>
-      <li><span>03</span><b>Smart Automation</b>: install and enable the background watcher, check its status, disable it, or uninstall automation.</li>
-      <li><span>04</span><b>Rules &amp; Settings</b>: edit which file types go into which folder, open the application folder, and refresh the status on the home screen.</li>
-      <li><span>05</span><b>Activity &amp; Logs</b>: open the DeskOrg log to see what was moved, and confirm the organizer and automation scripts are present.</li>
+    <h2 id="home">Home</h2>
+    <p>The window has five pages in the sidebar: <b>01 Home</b>, <b>02 Tidy up now</b>, <b>03 Keep it tidy automatically</b>, <b>04 Where files go</b> and <b>05 History</b>. Home shows four cards that open those pages (<b>OPEN SECTION</b>), a <b>System overview</b> (saved rules, automation script, activity log) and <b>Private by design</b>, which says exactly what DeskOrg uses the internet for.</p>
+    <p>Below the pages the sidebar has <b>Visit niveshsahayak.in</b> and <b>Report a problem</b>; <b>Exit</b> at the bottom right closes DeskOrg completely.</p>
+    <figure style="margin:18px 0 22px">
+      <img src="{{SITE}}img/guide/home.webp" width="1100" height="708" alt="DeskOrg Home page with the sidebar and four section cards" loading="lazy" decoding="async" style="max-width:1100px;width:100%;height:auto;border-radius:12px;border:1px solid rgba(127,127,160,.35)">
+      <figcaption style="font-size:14px;margin-top:6px;opacity:.8">Home. The name in the top-right card is your Windows user name.</figcaption>
+    </figure>
+
+    <h2 id="tidy">Tidy up now</h2>
+    <p>The <b>Tidy your folders</b> card has every tidy-up button:</p>
+    <ul>
+      <li><b>Preview first</b>: a list of every file that would move and where to, with the reason (for example <i>File type .pdf</i>). Nothing moves. From the preview window you can press <b>Organize now</b> or <b>Close</b>.</li>
+      <li><b>Organize now</b>: tidies your folders using your rules. A progress line at the bottom shows how far it is (for example <i>Organizing: 6 / 8</i>), and a message tells you how many files were tidied.</li>
+      <li><b>Undo last organize</b>: puts the files from the last tidy-up back where they were. Press it again to go one tidy-up further back.</li>
+      <li><b>Find duplicate files</b>: lists identical copies, keeps the oldest one, and sends only the extra copies you tick to the Recycle Bin with <b>Move ticked files to the Recycle Bin</b>. Nothing is deleted without your choice.</li>
+      <li><b>Open desktop folder</b> and <b>Open DeskOrg application folder</b> open those folders in Explorer.</li>
     </ul>
+    <figure style="margin:18px 0 22px">
+      <img src="{{SITE}}img/guide/tidy-up-now.webp" width="1100" height="708" alt="Tidy up now page with Preview first, Organize now, Undo last organize and Find duplicate files" loading="lazy" decoding="async" style="max-width:1100px;width:100%;height:auto;border-radius:12px;border:1px solid rgba(127,127,160,.35)">
+      <figcaption style="font-size:14px;margin-top:6px;opacity:.8">Tidy up now.</figcaption>
+    </figure>
+    <figure style="margin:18px 0 22px">
+      <img src="{{SITE}}img/guide/preview.webp" width="1025" height="700" alt="Preview window listing files and the folder each would go to" loading="lazy" decoding="async" style="max-width:1025px;width:100%;height:auto;border-radius:12px;border:1px solid rgba(127,127,160,.35)">
+      <figcaption style="font-size:14px;margin-top:6px;opacity:.8">Preview first: the plan, nothing moved yet.</figcaption>
+    </figure>
+    <figure style="margin:18px 0 22px">
+      <img src="{{SITE}}img/guide/tidying.webp" width="1100" height="708" alt="DeskOrg tidying, with a progress line at the bottom" loading="lazy" decoding="async" style="max-width:1100px;width:100%;height:auto;border-radius:12px;border:1px solid rgba(127,127,160,.35)">
+      <figcaption style="font-size:14px;margin-top:6px;opacity:.8">While DeskOrg works, the progress shows at the bottom and the sponsor card is hidden.</figcaption>
+    </figure>
 
-    <h2 id="rules">Rules and protected file types</h2>
-    <p>Categories and file types are fully editable under <b>Rules &amp; Settings</b> with <b>Open rules editor</b>: add a folder, rename it, or move an extension (for example <b>.pdf</b>) to a different category. The editor also lets you tidy your <b>Downloads</b> folder or any other folder, sort into month or year folders, choose what happens when a file with the same name is already there, and list files that must never move (for example <b>invoice-*.pdf</b>).</p>
-    <p>Some file types are <b>protected</b>: DeskOrg handles them carefully and leaves them where they are, so important files and shortcuts aren't moved unexpectedly.</p>
-    <p>Your rules are saved in your own Windows user profile, so they survive updates and reinstalls.</p>
+    <h2 id="auto">Keep it tidy automatically</h2>
+    <p>The <b>Smart automation controls</b> card lets DeskOrg watch your folders and file new things as they arrive, using the same rules as <b>Organize now</b>. You do not need to keep the window open.</p>
+    <ul>
+      <li><b>Install / Enable automation</b>: turns the watcher on (it starts with Windows).</li>
+      <li><b>Pause / resume tidying</b>: stops automatic tidying for now without turning it off; press again to resume.</li>
+      <li><b>View automation status</b>, <b>Configuration check</b>: show what is set up.</li>
+      <li><b>Disable automation</b> and <b>Uninstall automation</b>: switch it off, or remove it completely.</li>
+    </ul>
+    <p>After an automatic tidy-up, Windows shows a small notification.</p>
+    <figure style="margin:18px 0 22px">
+      <img src="{{SITE}}img/guide/keep-tidy.webp" width="1100" height="708" alt="Keep it tidy automatically page with Smart automation controls" loading="lazy" decoding="async" style="max-width:1100px;width:100%;height:auto;border-radius:12px;border:1px solid rgba(127,127,160,.35)">
+      <figcaption style="font-size:14px;margin-top:6px;opacity:.8">Keep it tidy automatically.</figcaption>
+    </figure>
 
-    <h2 id="auto">Smart Automation</h2>
-    <p>When automation is on, a small background watcher notices new files on the desktop and files them using the same rules as <b>Organize Now</b>. You don't need to keep the Control Center open.</p>
-    <p>You can check its status, use <b>Pause / resume tidying</b> to stop it for a while, or remove it completely with <b>Uninstall automation</b>, all from the <b>Smart Automation</b> tab. DeskOrg keeps an icon near the clock; closing the window hides it there, and right-clicking the icon offers Open, Organize now, Undo, Pause and Exit. After an automatic tidy, Windows shows a small notification.</p>
-    <h2 id="undo">Undo and preview</h2>
-    <p>Before trusting DeskOrg with a busy folder, press <b>Preview first</b>. Every organize is recorded, so <b>Undo last organize</b> puts those files back, and pressing it again goes one run further back.</p>
+    <h2 id="where">Where files go</h2>
+    <p>The <b>Rules &amp; configuration</b> card:</p>
+    <ul>
+      <li><b>Open rules editor</b>: choose the <b>Main folder to tidy</b> (Desktop, Downloads or any folder), <b>Other folders to tidy</b> (<b>Add my Downloads</b>, <b>Add a folder...</b>), what to do with <b>Files DeskOrg does not know</b>, <b>Folders by date</b> (none, month or year), what happens <b>If a file with the same name is already there</b>, <b>Do not touch files changed in the last (minutes)</b>, quiet hours (<b>Stay quiet from</b> … <b>to</b> …), old files (<b>Move files not touched for</b> … days), file types and their folders, and files that must never move. You can drag files onto the table to add their types. <b>Import rules...</b> and <b>Export rules...</b> move your rules to another PC, <b>Reset to defaults</b> starts over; nothing changes until you press <b>Save</b>.</li>
+      <li><b>Edit rules file in Notepad (advanced)</b>, <b>Open application folder</b> and <b>Refresh configuration status</b>.</li>
+    </ul>
+    <p>Some file types are protected (for example shortcuts and programs): DeskOrg leaves them where they are. Your rules are saved in your own Windows user profile, so they survive updates.</p>
+    <figure style="margin:18px 0 22px">
+      <img src="{{SITE}}img/guide/rules.webp" width="1000" height="1000" alt="DeskOrg rules editor" loading="lazy" decoding="async" style="max-width:1000px;width:100%;height:auto;border-radius:12px;border:1px solid rgba(127,127,160,.35)">
+      <figcaption style="font-size:14px;margin-top:6px;opacity:.8">The rules editor.</figcaption>
+    </figure>
+    <p>Further down the page: <b>Language</b> (English, हिन्दी, ਪੰਜਾਬੀ), <b>Appearance</b> (<b>Text size</b> A, A+, A++ and <b>High contrast text</b>), the <b>About DeskOrg</b> card and the list of keyboard shortcuts.</p>
+    <figure style="margin:18px 0 22px">
+      <img src="{{SITE}}img/guide/where-files-go.webp" width="1100" height="708" alt="Where files go page with Rules and configuration, Language and Appearance" loading="lazy" decoding="async" style="max-width:1100px;width:100%;height:auto;border-radius:12px;border:1px solid rgba(127,127,160,.35)">
+      <figcaption style="font-size:14px;margin-top:6px;opacity:.8">Where files go.</figcaption>
+    </figure>
+    <figure style="margin:18px 0 22px">
+      <img src="{{SITE}}img/guide/about.webp" width="1100" height="708" alt="About DeskOrg card with Check for a new version, Report a problem, What's new, Support us and Show sponsor cards" loading="lazy" decoding="async" style="max-width:1100px;width:100%;height:auto;border-radius:12px;border:1px solid rgba(127,127,160,.35)">
+      <figcaption style="font-size:14px;margin-top:6px;opacity:.8">About DeskOrg, at the bottom of Where files go.</figcaption>
+    </figure>
 
-    <h2 id="logs">History and logs</h2>
-    <p>Every tidy-up is listed on the <b>History</b> tab with its time. Press <b>Details</b> to see each file and the reason it moved, <b>Put back</b> to return one file, or <b>Undo</b> to return the whole tidy-up. The full log is one click away too, so you can always find a file again.</p>
+    <h2 id="history">History</h2>
+    <p><b>Recent tidy-ups</b> lists every tidy-up with its time and folders. <b>Details</b> shows each file, where it went and why, with <b>Put back</b> to return a single file; <b>Undo</b> returns the whole tidy-up.</p>
+    <p>The <b>Diagnostics</b> card has <b>What's new</b> (what changed in each version), <b>Report a problem</b>, <b>View DeskOrg log</b>, <b>Check organizer file</b> and <b>Check automation file</b>. <b>What's new</b> also opens once by itself after DeskOrg is updated.</p>
+    <figure style="margin:18px 0 22px">
+      <img src="{{SITE}}img/guide/history.webp" width="1100" height="708" alt="History page with Recent tidy-ups and Diagnostics" loading="lazy" decoding="async" style="max-width:1100px;width:100%;height:auto;border-radius:12px;border:1px solid rgba(127,127,160,.35)">
+      <figcaption style="font-size:14px;margin-top:6px;opacity:.8">History.</figcaption>
+    </figure>
+    <figure style="margin:18px 0 22px">
+      <img src="{{SITE}}img/guide/details.webp" width="1025" height="700" alt="Details window listing each moved file with Put back" loading="lazy" decoding="async" style="max-width:1025px;width:100%;height:auto;border-radius:12px;border:1px solid rgba(127,127,160,.35)">
+      <figcaption style="font-size:14px;margin-top:6px;opacity:.8">Details of one tidy-up: put back any single file.</figcaption>
+    </figure>
+
+    <h2 id="tray">The icon near the clock</h2>
+    <p>Closing the window with <b>X</b> keeps DeskOrg running: it hides to its icon near the clock. Right-click the icon for <b>Open DeskOrg</b>, <b>Organize now</b>, <b>Undo last organize</b>, <b>Pause automatic tidying</b> (or <b>Resume</b>), <b>Report a problem</b>, <b>Check for a new version</b>, <b>What's new</b> and <b>Exit DeskOrg</b>. Double-click the icon to open the window.</p>
+    <figure style="margin:18px 0 22px">
+      <img src="{{SITE}}img/guide/tray-menu.webp" width="237" height="214" alt="DeskOrg tray menu" loading="lazy" decoding="async" style="max-width:240px;width:100%;height:auto;border-radius:12px;border:1px solid rgba(127,127,160,.35)">
+      <figcaption style="font-size:14px;margin-top:6px;opacity:.8">The menu of the icon near the clock.</figcaption>
+    </figure>
+
+    <h2 id="report">Report a problem</h2>
+    <p>Something went wrong? Press <b>Report a problem</b> (sidebar, <b>About DeskOrg</b>, <b>History</b>, the tray menu, or <b>Shift+F1</b>). Write what happened and, if you want an answer, your name and phone. The box at the bottom shows exactly what will be sent: DeskOrg's version, your Windows version, the language, the date and your words, nothing from your folders. Then press <b>Send on WhatsApp</b> (to +91 80540 09300) or <b>Send by e-mail</b>; WhatsApp or your e-mail program opens with the text, and you press Send there yourself. <b>Copy</b> puts the text on the clipboard.</p>
+    <figure style="margin:18px 0 22px">
+      <img src="{{SITE}}img/guide/report-problem.webp" width="775" height="716" alt="Report a problem window with Send on WhatsApp, Send by e-mail and Copy" loading="lazy" decoding="async" style="max-width:620px;width:100%;height:auto;border-radius:12px;border:1px solid rgba(127,127,160,.35)">
+      <figcaption style="font-size:14px;margin-top:6px;opacity:.8">Report a problem: you see the full text before anything is sent.</figcaption>
+    </figure>
+
+    <h2 id="update">New versions</h2>
+    <p>Once a day, a minute after it starts, DeskOrg quietly asks this website whether a newer version exists. If there is one, it shows the new version and what changed, with <b>Download</b> (opens the download in your browser), <b>Later</b> or <b>Skip this version</b>. DeskOrg never installs anything by itself: run the new Setup when you are ready; your rules and history stay. You can also check by hand with <b>Check for a new version</b> in <b>About DeskOrg</b> or the tray menu.</p>
+    <figure style="margin:18px 0 22px">
+      <img src="{{SITE}}img/guide/new-version.webp" width="700" height="482" alt="New version window with Download, Later and Skip this version" loading="lazy" decoding="async" style="max-width:560px;width:100%;height:auto;border-radius:12px;border:1px solid rgba(127,127,160,.35)">
+      <figcaption style="font-size:14px;margin-top:6px;opacity:.8">When a newer version exists (example).</figcaption>
+    </figure>
+    <figure style="margin:18px 0 22px">
+      <img src="{{SITE}}img/guide/whats-new.webp" width="600" height="560" alt="What's new window" loading="lazy" decoding="async" style="max-width:480px;width:100%;height:auto;border-radius:12px;border:1px solid rgba(127,127,160,.35)">
+      <figcaption style="font-size:14px;margin-top:6px;opacity:.8">What's new lists the changes of each version.</figcaption>
+    </figure>
+
+    <h2 id="sponsor">The sponsor card</h2>
+    <p>One small card labelled <b>Sponsored</b> sits at the bottom of the main window's pages; it keeps DeskOrg free. It never appears in other windows or while DeskOrg is working. <b>Want your business on this card? Promote it here</b> opens the promotion page. Don't want it? Untick <b>Show sponsor cards</b> in <b>About DeskOrg</b>, or right-click the card and choose <b>Hide sponsor cards</b>. The card list and pictures come from share.groupchaton.com and are kept on your PC; nothing about you is sent.</p>
+    <figure style="margin:18px 0 22px">
+      <img src="{{SITE}}img/guide/home-sponsor.webp" width="1100" height="708" alt="Bottom of the Home page with the Sponsored card" loading="lazy" decoding="async" style="max-width:1100px;width:100%;height:auto;border-radius:12px;border:1px solid rgba(127,127,160,.35)">
+      <figcaption style="font-size:14px;margin-top:6px;opacity:.8">The sponsor card at the bottom of Home.</figcaption>
+    </figure>
+
+    <h2 id="keys">Keyboard shortcuts</h2>
+    <ul>
+      <li><b>F1</b> opens this guide, <b>Shift+F1</b> Report a problem.</li>
+      <li><b>Ctrl+P</b> Preview first, <b>Ctrl+O</b> Organize now, <b>Ctrl+Z</b> Undo last organize, <b>Ctrl+D</b> Find duplicate files.</li>
+      <li><b>Ctrl+1</b> to <b>Ctrl+5</b> switch between the five pages.</li>
+    </ul>
 
     <h2 id="new13">New in version 1.3</h2>
     <ul>
-      <li><b>New icon</b>: the Nivesh Sahayak emblem with a gold DESK label (also on the taskbar button), and a one-click Setup that offers <b>Open DeskOrg now</b> at the end.</li>
-      <li><b>Report a problem</b> (sidebar, About DeskOrg, History, tray menu or Shift+F1): you see the exact text first, then choose WhatsApp or e-mail and press Send yourself. Only DeskOrg's version, your Windows version and your words are in it.</li>
-      <li><b>Check for a new version:</b> once a day, quietly. You choose Download, Later or Skip this version; DeskOrg never installs anything by itself.</li>
-      <li><b>One sponsor card</b> labelled Sponsored at the bottom of the main window, never while DeskOrg works. Switch it off under About DeskOrg.</li>
-      <li><b>Fits small screens:</b> 1366&times;768 laptops and bigger Windows text sizes.</li>
-    </ul>
-
-    <h2 id="new12">New in version 1.2</h2>
-    <p>The tabs now have plain names (Home, Tidy up now, Keep it tidy automatically, Where files go, History) and the Control Center speaks English, Hindi or Punjabi.</p>
-    <ul>
-      <li><b>Welcome screen</b> on first start: pick Desktop and/or Downloads, see a preview, nothing moves until you say so.</li>
-      <li><b>More rules:</b> by file name (for example <b>Screenshot*</b>), by size, and for files untouched for many days. Drag files onto the rules editor to add their types; import and export your rules.</li>
-      <li><b>Quiet hours:</b> times when DeskOrg must not tidy by itself.</li>
-      <li><b>Downloads and other folders</b> are watched live, each with its own options.</li>
-      <li><b>Find duplicate files:</b> identical copies are listed and only the extras you tick go to the Recycle Bin.</li>
-      <li><b>Easier to read:</b> bigger text, high-contrast option, a progress bar, and keyboard shortcuts (F1 opens this guide).</li>
-      <li><b>Private:</b> DeskOrg works only on your PC; it never uploads your files or their names.</li>
+      <li><b>New icon</b>: the Nivesh Sahayak emblem with a gold DESK label, also on the taskbar button and the icon near the clock, and a one-click Setup that offers <b>Open DeskOrg now</b> at the end.</li>
+      <li><b>Report a problem</b>, a daily <b>Check for a new version</b>, and one <b>sponsor card</b> you can switch off.</li>
+      <li>Fits 1366&times;768 laptops and bigger Windows text sizes; closing with <b>X</b> keeps DeskOrg running near the clock.</li>
     </ul>
 
     <h2 id="install">Install problems?</h2>
-    <p>DeskOrg's files are code-signed with its own certificate, so Windows may show a caution the first time. Click <b>More info</b>, then <b>Run anyway</b>. For every other message (security prompt, antivirus, admin rights, files in use) see the <a href="/setup-help.html">Install help</a> page.</p>
-    <p>More step-by-step answers (finding moved files, editing rules, automation, uninstalling) are in the <a href="https://help.groupchaton.com/topics/deskorg/">DeskOrg help articles</a>. Still stuck? <a href="https://www.niveshsahayak.in/p/contact.html">Contact us</a> and tell us exactly which message you saw.</p>
+    <p>Setup asks Windows for permission once (DeskOrg installs for all users). If Windows shows a caution, click <b>More info</b>, then <b>Run anyway</b>. For every other message (security prompt, antivirus, files in use) see the <a href="/setup-help.html">Install help</a> page.</p>
+    <p>More step-by-step answers are in the <a href="https://help.groupchaton.com/topics/deskorg/">DeskOrg help articles</a>. Still stuck? Use <b>Report a problem</b> in DeskOrg, or <a href="https://www.niveshsahayak.in/p/contact.html">contact us</a>.</p>
   </article>
 </div>
